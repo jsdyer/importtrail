@@ -81,6 +81,7 @@ def build(root=ROOT):
             if not path:
                 dataset = {'@type':'Dataset','@id':BASE+'#dataset','name':'Selected Canadian Importers Database product lists',
                            'description':tool['description'],'license':OGL,
+                           'creator':{'@type':'Organization','name':'Innovation, Science and Economic Development Canada'},
                            'isBasedOn':[m['catalogue'] for m in meta['years'].values()],
                            'temporalCoverage':min(meta['years'])+'/'+latest,'spatialCoverage':'Canada'}
                 page = add_search_metadata(page,tool,category='BusinessApplication',datasets=[dataset])
