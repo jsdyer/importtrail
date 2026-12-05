@@ -108,7 +108,7 @@ def overview(meta, products, labels, root, directory=False, featured=None):
 <p>{count_firms} major importers together accounted for CAD {value:,}.</p>
 {link(root + route(code,year,year)+'#concentration', 'See the coffee figures →')}</aside>'''
     hero = f'''<section class="hero"><div class="wrap intro"><div><p class="eyebrow">Canada · {min(meta['years'])}–{latest} trade records</p>
-<h1>Who imports goods into Canada?</h1><p>Explore {count:,} product categories. Pick one to see which businesses appear in customs records and where the goods came from.</p></div>{example}</div></section>'''
+<h1>Who imports goods into Canada?</h1><p>Pick one of {count:,} categories to see major importers and where goods came from.</p></div>{example}</div></section>'''
     years = ' · '.join(link(meta['years'][y]['catalogue'], y+' source edition') for y in sorted(meta['years'],reverse=True))
     notes = f'''<div class="notes"><p>Innovation, Science and Economic Development Canada (ISED) publishes annual lists of major importers using customs records. The national product list and the product-and-origin lists have separate coverage. Companies may include brokers and non-resident importers.</p>
 <p>Each monthly check reads the two newest editions. New six-digit product codes appear automatically when a saved year lists an importer. The directory excludes arms, explosives, military goods and some specialist classifications. We add everyday names, search synonyms and selected value tables by hand.</p>
@@ -117,7 +117,7 @@ def overview(meta, products, labels, root, directory=False, featured=None):
 <p>{years} · {link(FAQ, 'ISED methodology')} · {link(OGL, 'Open Government Licence – Canada')}</p>
 <p>Use {link(EXPORT, 'Export Neighbours')} to explore Canadian exports, or {link(MAPLE, 'Maple Label’s Québec coffee and cheese examples')} to read Canadian-origin claims on retail packaging.</p>
 <p>Search filters run in your browser. The current filter appears in the page address for sharing.</p></div>'''
-    search = '<p>Search by product, customs code, company, city or country of origin. Listings use the newest report for each code.</p>'+form+results
+    search = '<p>Search the latest lists by product, customs code, company, city or origin.</p>'+form+results
     browse = f'<p>{link(root+"records/",f"Browse all {count:,} products by sector →")}</p>'
     return (hero + section('Explore the catalogue',search+browse,'products')
             + section('Start with a shipment','<div class="grid">'+examples+'</div>','featured')
