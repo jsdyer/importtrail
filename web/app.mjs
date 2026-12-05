@@ -1,34 +1,141 @@
-import { matches, matchesProduct } from "./model.mjs";
+import { matches, prepareCards, prepareNames, search } from "./model.mjs";
 
-const catalog = document.querySelector("#catalog-filter");
-if (catalog) {
-  const fields = JSON.parse(document.querySelector("#catalog-fields").textContent);
-  const cards = [...document.querySelectorAll("[data-code]")];
-  const q = catalog.elements.q, sector = catalog.elements.sector;
-  const url = new URL(location.href);
-  q.value = url.searchParams.get("q") || "";
-  const group = url.searchParams.get("sector");
-  if ([...sector.options].some(option => option.value === group)) sector.value = group;
-  function filter() {
-    let count = 0;
-    for (const card of cards) {
-      card.hidden = (sector.value && card.dataset.sector !== sector.value) || !matchesProduct(fields[card.dataset.code], q.value);
-      if (!card.hidden) count++;
+const $=id=>document.getElementById(id);
+const el=(tag,text,cls)=>{
+  const item=document.createElement(tag);
+  item.textContent=text;
+  if(cls)item.className=cls;
+  return item;
+};
+const catalog=$("catalog-filter");
+if(catalog){
+  const root=catalog.dataset.root;
+  const q=catalog.elements.q, sector=catalog.elements.sector;
+  const status=$("search-status"),list=$("matches"),more=$("more");
+  let cards=[],names=[],loading,ready=false,failed=false,results=[],shown=0;
+  const url=new URL(location.href);
+  q.value=url.searchParams.get("q")||"";
+  const group=url.searchParams.get("sector");
+  if([...sector.options].some(o=>o.value===group))sector.value=group;
+
+  async function load(file){
+    if(file==="names" && "DecompressionStream" in window){
+      try{
+        const packed=await fetch(root+"data/names.json.gz");
+        if(packed.ok)return await new Response(packed.body.pipeThrough(new DecompressionStream("gzip"))).json();
+      }catch{ /* Some servers decode gzip on delivery. The plain index works there too. */ }
     }
-    for (const block of document.querySelectorAll(".group")) block.hidden = !block.querySelector("[data-code]:not([hidden])");
-    document.querySelector("#search-status").textContent = count ? count + (count === 1 ? " matching product" : " matching products") : "No matching products in this selection. Try a broader name or clear the filters.";
-    const next = new URL(location.href);
-    for (const input of [q, sector]) {
-      if (input.value.trim()) next.searchParams.set(input.name, input.value.trim());
+    const response=await fetch(root+"data/"+file+".json");
+    if(!response.ok)throw Error("Index unavailable");
+    return response.json();
+  }
+  function showMore(){
+    const batch=results.slice(shown,shown+24);
+    for(const {card,reason,origin} of batch){
+      const a=document.createElement("a");
+      a.className="product";a.dataset.code=card.code;
+      const target=new URL(root+"records/hs-"+card.code+"/",location.href);
+      if(reason){
+        target.searchParams.set(origin?"origin":"firm",reason);
+        target.hash=origin?"origins":"matching-firm";
+      }
+      a.href=target;
+      a.append(el("span","HS "+card.code+" · "+card.year,"code"),el("b",card.name),
+        el("span",card.national.toLocaleString()+" national entries · "+card.origins+" published origins","meta"));
+      if(reason)a.append(el("span",(origin?"Origin · ":"Listed address · ")+reason,"reason"));
+      list.append(a);
+    }
+    shown+=batch.length;
+    more.hidden=shown>=results.length;
+    more.textContent="Show more products ("+shown.toLocaleString()+" of "+results.length.toLocaleString()+")";
+  }
+  function render(){
+    const term=q.value.trim(), active=Boolean(term||sector.value);
+    for(const id of ["featured","directory"])if($(id))$(id).hidden=active;
+    list.replaceChildren();shown=0;more.hidden=true;
+    if(!active){status.textContent="";return;}
+    if(term&&!ready&&!loading&&!failed){
+      loading=load("names").then(data=>{names=prepareNames(data);ready=true;})
+        .catch(()=>{failed=true;}).finally(()=>{loading=null;render();});
+    }
+    results=search(cards,names,term,sector.value);
+    const count=results.length;
+    status.textContent=count?count.toLocaleString()+(count===1?" matching product.":" matching products."):
+      loading?"Checking listings…":"No matches here. Try a shorter term, a customs code or another sector.";
+    if(term&&loading&&count)status.textContent+=" Checking company and origin lists…";
+    if(term&&failed)status.textContent+=" Company, city and origin search could not load. Reload to retry.";
+    showMore();
+  }
+  function filter(){
+    const next=new URL(location.href);
+    for(const input of [q,sector]){
+      if(input.value.trim())next.searchParams.set(input.name,input.value.trim());
       else next.searchParams.delete(input.name);
     }
-    history.replaceState(null, "", next);
+    history.replaceState(null,"",next);
+    render();
   }
-  catalog.hidden = false;
-  catalog.addEventListener("input", filter);
-  catalog.addEventListener("submit", event => { event.preventDefault(); filter(); });
-  catalog.querySelector("button").addEventListener("click", () => { q.value = ""; sector.value = ""; filter(); q.focus(); });
-  filter();
+  more.onclick=()=>{
+    const start=shown;showMore();
+    list.children[start]?.focus();
+  };
+  catalog.oninput=filter;
+  catalog.onsubmit=e=>{e.preventDefault();filter();};
+  catalog.querySelector("button").onclick=()=>{q.value="";sector.value="";filter();q.focus();};
+  $("suggestions").querySelectorAll("button").forEach(button=>button.onclick=()=>{
+    q.value=button.textContent;sector.value="";filter();q.focus({preventScroll:true});catalog.scrollIntoView();
+  });
+  load("catalog").then(rows=>{
+    cards=prepareCards(rows);
+    catalog.hidden=false;$("suggestions").hidden=false;
+    render();
+  }).catch(()=>{status.textContent="Search could not load. Browse the product directory by sector below.";});
+}
+
+function revealOrigin(){
+  if(!location.hash.startsWith("#origin-"))return;
+  const detail=$(location.hash.slice(1));
+  if(!detail?.matches("details.origin"))return;
+  detail.open=true;
+  detail.querySelector("summary").focus({preventScroll:true});
+  detail.scrollIntoView({block:"start"});
+}
+const query=new URLSearchParams(location.search);
+const origin=query.get("origin");
+if(origin&&(!location.hash||location.hash==="#origins")){
+  const detail=[...document.querySelectorAll(".origin")].find(item=>item.dataset.country===origin);
+  if(detail)history.replaceState(null,"","#"+detail.id);
+}
+window.addEventListener("hashchange",revealOrigin);
+revealOrigin();
+
+const firm=query.get("firm");
+if(firm&&$("national")){
+  const identity=(company,address)=>address==="Location not supplied"?company:company+", "+address;
+  const isFirm=li=>identity(li.firstChild.textContent,li.lastChild.textContent)===firm;
+  const national=[...document.querySelectorAll("#national tbody tr")].find(row=>
+    identity(row.cells[0].textContent,row.cells[1].textContent)===firm);
+  const origins=[...document.querySelectorAll("details.origin")].filter(detail=>
+    [...detail.querySelectorAll("li")].some(isFirm));
+  if(national||origins.length){
+    const box=el("section","","section");
+    box.id="matching-firm";
+    const wrap=el("div","","wrap"),links=el("div","","links");
+    wrap.append(el("h2","Where this entry appears"),el("p",firm));
+    if(national){
+      national.classList.add("matched");
+      const a=el("a","National list");a.href="#national";
+      a.onclick=()=>{const input=$("firms-filter").elements.name;input.value=national.cells[0].textContent;input.dispatchEvent(new Event("input"));};
+      links.append(a);
+    }
+    for(const detail of origins){
+      const a=el("a",detail.dataset.country);a.href="#"+detail.id;
+      for(const li of detail.querySelectorAll("li"))if(isFirm)li.classList.add("matched");
+      links.append(a);
+    }
+    wrap.append(links);box.append(wrap);document.querySelector(".hero").after(box);
+    if(location.hash==="#matching-firm")box.scrollIntoView();
+  }
 }
 const nameSearch = document.querySelector("#firms-filter");
 if (nameSearch) {

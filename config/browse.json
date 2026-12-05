@@ -1,0 +1,32 @@
+{
+  "featured": ["090111","900580","847170","851762","030632","180632","870380","490199","080390","847130","950450","401110"],
+  "aliases": {
+    "847130":"laptops notebooks portable computers",
+    "847170":"hard drives HDD disk drives storage computers",
+    "847330":"computer parts accessories",
+    "847150":"computer processing units servers",
+    "847141":"desktop computers",
+    "851762":"routers modems network switches telecommunications",
+    "851713":"mobile phones cellphones",
+    "852351":"SSD flash memory USB drives",
+    "854231":"CPU processors microchips",
+    "854232":"RAM memory chips",
+    "852852":"computer monitors displays",
+    "852589":"digital cameras video cameras",
+    "900580":"astronomy telescopes monoculars",
+    "900510":"binoculars",
+    "490199":"books novels",
+    "180632":"chocolate bars",
+    "180631":"filled chocolate bars",
+    "950300":"toys puzzles dolls",
+    "950450":"gaming consoles",
+    "870380":"EV electric cars",
+    "220830":"whisky whiskey",
+    "851830":"earbuds headphones",
+    "090111":"coffee beans unroasted",
+    "030632":"lobster",
+    "040690":"cheeses",
+    "220300":"beer",
+    "190531":"cookies biscuits"
+  }
+}

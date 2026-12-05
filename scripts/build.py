@@ -7,10 +7,14 @@ from string import Template
 from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
 import json
+import gzip
 import re
 import shutil
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"collectors"))
+from catalogue import expand
 
-from pages import BASE, OGL, embedded, overview, profile, route
+from pages import BASE, OGL, embedded, overview, profile, route, search_indexes
 from search_metadata import add_search_metadata
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,11 +31,11 @@ def load(root):
     datetime.fromisoformat(meta['checked_at'].replace('Z', '+00:00'))
     if not labels or not meta['years'] or not all(re.fullmatch(r'\d{4}', y) for y in meta['years']):
         raise ValueError('Missing products or dated editions')
-    products = {}
+    products,labels = expand(root,meta,labels)
     for code, label in labels.items():
         if not re.fullmatch(r'\d{6}',code) or len(label)!=2 or not all(label):
             raise ValueError(f'Invalid configured product {code}')
-        item = read(root/'data/products'/f'{code}.json')
+        item = products[code]
         if not item['years'] or set(item['years']) - meta['years'].keys():
             raise ValueError(f'Unknown or empty edition for {code}')
         for year, record in item['years'].items():
@@ -49,6 +53,7 @@ def build(root=ROOT):
     root = Path(root)
     products, labels, meta = load(root)
     tool = read(root/'tool.json')
+    browse = read(root/'config/browse.json')
     latest = max(meta['years'])
     frame = Template((root/'web/index.html').read_text(encoding='utf-8'))
     dest = root/'dist'
@@ -57,7 +62,13 @@ def build(root=ROOT):
         stage.mkdir()
         for name in ('style.css','app.mjs','model.mjs','favicon.svg'):
             shutil.copyfile(root/'web'/name,stage/name)
-        shutil.copytree(root/'data', stage/'data')
+        (stage/'data/products').mkdir(parents=True)
+        shutil.copyfile(root/'data/editions.json',stage/'data/editions.json')
+        cards,names = search_indexes(products,labels,browse['aliases'])
+        for filename,value in [('catalog',cards),('names',names)]:
+            (stage/'data'/f'{filename}.json').write_text(embedded(value)+'\n',encoding='utf-8')
+        (stage/'data/names.json.gz').write_bytes(gzip.compress((stage/'data/names.json').read_bytes(),mtime=0))
+        del cards,names
         status = {'checked_at':meta['checked_at'], 'latest_year':int(latest), 'product_count':len(products),
                   'trade_years':[int(y) for y in sorted(meta['years'])],
                   'product_year_count':sum(len(p['years']) for p in products.values())}
@@ -79,7 +90,7 @@ def build(root=ROOT):
                 head = ''
             page = frame.substitute(title=escape(title),description=escape(description),root=prefix,body=body,head=head)
             if not path:
-                dataset = {'@type':'Dataset','@id':BASE+'#dataset','name':'Selected Canadian Importers Database product lists',
+                dataset = {'@type':'Dataset','@id':BASE+'#dataset','name':'Canadian Importers Database product listings in Import Trail',
                            'description':tool['description'],'license':OGL,
                            'creator':{'@type':'Organization','name':'Innovation, Science and Economic Development Canada'},
                            'isBasedOn':[m['catalogue'] for m in meta['years'].values()],
@@ -92,11 +103,12 @@ def build(root=ROOT):
                 urls.append(url)
 
         write('', 'Find Canadian importers by product, origin or company · Import Trail', tool['description'],
-              overview(meta,products,labels,'./'))
+              overview(meta,products,labels,'./',featured=browse['featured']))
         write('records/','Canadian importer reports by product and trade year · Import Trail',
               f'Browse {len(products)} Canadian importer product reports by sector and HS code, including published company and origin lists.',
               overview(meta,products,labels,'../',directory=True))
         for code, product in products.items():
+            (stage/'data/products'/f'{code}.json').write_text(json.dumps(product,ensure_ascii=False,separators=(',',':'))+'\n',encoding='utf-8')
             name = labels[code][0]
             for year, capture in product['years'].items():
                 path = route(code, year, max(product['years']))

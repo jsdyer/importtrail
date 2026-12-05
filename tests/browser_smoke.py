@@ -16,7 +16,7 @@ class Quiet(SimpleHTTPRequestHandler):
 
 
 def main():
-    data=ROOT/'data/products'
+    data=ROOT/'dist/data/products'
     coffee=json.loads((data/'090111.json').read_text())['years']
     year=max(coffee)
     national=coffee[year]['national']
@@ -49,17 +49,28 @@ def main():
                         box=search.bounding_box()
                         assert 0 <= box['y'] and box['y'] + box['height'] <= height, (width,height,box)
                         search.fill('nothing-matches-xyz')
-                        assert page.locator('.product:visible').count()==0
+                        page.locator('#search-status').get_by_text('No matches',exact=False).wait_for()
                         search.fill(listing[0])
-                        assert page.locator('[data-code="090111"]').is_visible()
+                        page.locator('#matches [data-code="090111"]').wait_for()
+                        page.locator('#matches [data-code="090111"]').click()
+                        assert page.locator('#matching-firm').is_visible()
+                        page.go_back()
+                        search.wait_for()
                         page.get_by_role('button',name='Clear filters').click()
                         page.get_by_label('Sector').select_option('Electronics')
-                        assert page.locator('[data-code="847130"]').is_visible()
-                        assert not page.locator('[data-code="090111"]').is_visible()
+                        assert page.locator('#matches .product').count()>0
+                        assert not page.locator('#matches [data-code="090111"]').count()
+                        page.get_by_role('button',name='Telescopes',exact=True).click()
+                        page.locator('#matches [data-code="900580"]').click()
+                        page.locator('.ranking a').first.click()
+                        page.locator('details.origin[open]').wait_for()
+                        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                        page.goto(base+'?q=8471.70')
+                        page.locator('#matches [data-code="847170"]').wait_for()
                         page.get_by_role('button',name='Clear filters').click()
                     else:
                         assert not page.locator('#catalog-filter').is_visible()
-                    page.locator('[data-code="090111"]').click()
+                    page.locator('#featured [data-code="090111"]').click()
                     assert 'green coffee' in page.locator('h1').inner_text().lower()
                     if national:
                         assert page.locator('#national').get_by_text(listing[0],exact=True).count()>0

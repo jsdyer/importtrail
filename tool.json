@@ -1,9 +1,22 @@
 {
   "id": "importtrail",
   "title": "Import Trail",
-  "description": "Find the companies listed for selected imports into Canada. Explore products, importer addresses, countries of origin and annual editions.",
+  "description": "Explore thousands of Canadian import categories. Find companies, compare origin lists and browse annual reports by product or customs code.",
   "category": "money",
-  "tags": ["imports", "Canada", "trade", "companies", "HS6", "supply chains", "consumer products", "coffee"],
+  "tags": [
+    "imports",
+    "Canada",
+    "trade",
+    "companies",
+    "HS6",
+    "supply chains",
+    "consumer products",
+    "coffee",
+    "telescopes",
+    "electronics",
+    "customs",
+    "countries of origin"
+  ],
   "icon": "package-search",
   "url": "/importtrail/",
   "source": "https://github.com/jsdyer/importtrail",
@@ -12,7 +25,21 @@
   "data_info": {
     "mode": "snapshot",
     "cadence": "Monthly",
-    "detail": "Annual ISED Canadian Importers Database workbooks supply the major-importer lists. Selected product reports also supply cumulative import values and shares."
+    "detail": "ISED annual workbooks supply national and country-specific major-importer lists. Monthly checks discover product codes automatically. Selected reports include cumulative import values."
   },
-  "result_directory": {"path": "records/", "title": "Canadian importers by product and trade year"}
+  "result_directory": {
+    "path": "records/",
+    "title": "Canadian importers by product and trade year"
+  },
+  "use_cases": [
+    {
+      "path": "records/hs-900580/",
+      "title": "Which companies import telescopes and related optical instruments?"
+    },
+    {
+      "path": "records/hs-847170/",
+      "title": "Explore Canadian importers of computer storage units"
+    }
+  ],
+  "project_sitemap": true
 }

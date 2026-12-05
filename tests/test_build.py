@@ -10,7 +10,8 @@ from xml.etree import ElementTree
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'scripts'), str(ROOT/'collectors')]
 from build import build, load
-from pages import BASE, overview, profile, route
+from pages import BASE, overview, profile, route, search_indexes, embedded
+from catalogue import pack, expand
 from refresh import extract, FILES
 
 class ImportTrailTests(unittest.TestCase):
@@ -53,10 +54,35 @@ class ImportTrailTests(unittest.TestCase):
         meta={'years':{'2022':{'catalogue':'https://example.org','files':{}}},'checked_at':'2023-10-04T00:00:00Z'}
         page=overview(meta,extra,label,'./',directory=True)
         self.assertIn('Example &lt;beans&gt;',page)
-        fields=json.loads(re.search(r'id="catalog-fields">(.*?)</script>',page).group(1))
-        self.assertIn('Café test Québec Québec', fields['999998'])
-        self.assertIn('Token </script>',fields['999998'][0])
+        cards,names=search_indexes(extra,label,{})
+        self.assertIn('Café test, Québec, Québec',names)
+        self.assertIn('Token </script>',cards[0][-1])
+        self.assertNotIn('</script>',embedded(cards))
         self.assertIn('2022',profile('999998','2022',extra['999998'],label,meta,'../../'))
+
+    def test_unknown_codes_are_automatic_and_missing_year_labels_are_attributed(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            row={'description':'Example','firms':[['Example','Town','Region']],'national':[0],'origins':{}}
+            empty={**row,'firms':[],'national':[]}
+            pack(root/'data/chapters/2020',{'123456':{**row,'description':''},'123457':empty})
+            pack(root/'data/chapters/2021',{'123456':empty,'123457':empty})
+            products,labels=expand(root,{'years':{'2020':{},'2021':{}}},{})
+            self.assertEqual(set(products),{'123456'})
+            self.assertEqual(labels['123456'][0],'Example')
+            self.assertEqual(products['123456']['years']['2020']['description_source'],'ISED 2021')
+            self.assertEqual(products['123456']['years']['2021']['firms'],[])
+
+    def test_generated_product_download_and_origin_chart(self):
+        code='900580'
+        product=json.loads((self.dist/f'data/products/{code}.json').read_text())
+        self.assertEqual(product,self.products[code])
+        report=product['years']['2024']
+        page=(self.dist/route(code,'2024',max(product['years']))/'index.html').read_text()
+        for i,(country,refs) in sorted(enumerate(report['origins'].items()),key=lambda pair:-len(pair[1][1]))[:10]:
+            self.assertIn(f'href="#origin-{i}"',page)
+            self.assertIn(f'id="origin-{i}"',page)
+            self.assertIn(f'<b>{len(refs):,}</b>',page)
 
     def test_origin_evidence_survives_missing_description_and_national_row(self):
         with tempfile.TemporaryDirectory() as temp:

@@ -40,39 +40,61 @@ def product_card(code, labels, capture, root):
             f'<span class="meta">{len(capture["national"]):,} national entries · {len(capture["origins"]):,} published origins</span></a>')
 
 
-def catalogue(products, labels, root):
-    groups = defaultdict(list)
-    fields = {}
-    for code in sorted(products, key=lambda k: labels[k][0]):
-        item = products[code]['years']
-        year = max(item)
-        capture = item[year]
+def search_indexes(products, labels, aliases):
+    # Load the larger dictionary only for text searches. Share repeated addresses across products.
+    cards = []
+    names = defaultdict(list)
+    for code in sorted(products, key=lambda k: labels[k][0].casefold()):
+        years = products[code]['years']
+        year = max(years)
+        capture = years[year]
         name, sector = labels[code]
-        groups[sector].append(product_card(code, labels[code], capture, root))
-        fields[code] = [' '.join([code, name, sector, year, capture['description']]),
-                        *capture['origins'], *(' '.join(firm) for firm in capture['firms'])]
-    grouped = ''.join(f'<section class="group"><h3>{escape(s)}</h3><div class="grid">{"".join(groups[s])}</div></section>' for s in sorted(groups))
-    return f'{grouped}<script type="application/json" id="catalog-fields">{embedded(fields)}</script>'
+        keywords = ' '.join(dict.fromkeys(r['description'] for r in years.values() if r['description'] != name))
+        cards.append([code,name,sector,year,len(capture['national']),len(capture['origins']),
+                      (keywords+' '+aliases.get(code,'')).strip()])
+        for origin in capture['origins']:
+            names[origin].append([code])
+        for company,city,region in capture['firms']:
+            names[', '.join(v for v in (company,city,region) if v)].append(code)
+    return cards,names
 
 
-def search_form(labels):
-    sectors = sorted({sector for _, sector in labels.values()})
-    options = ''.join(f'<option>{escape(sector)}</option>' for sector in sectors)
-    return f'''<form class="filters" id="catalog-filter" hidden>
+def directory_links(products, labels, root):
+    groups = defaultdict(list)
+    for code in sorted(products):
+        name,sector = labels[code]
+        groups[sector].append(f'<li>{link(root+"records/hs-"+code+"/",code+" · "+name)}</li>')
+    return ''.join(f'<details class="directory"><summary>{escape(s)} · {len(rows):,}</summary><ul>{"".join(rows)}</ul></details>'
+                   for s,rows in sorted(groups.items()))
+
+
+def search_form(labels, root):
+    options = ''.join(f'<option>{escape(sector)}</option>' for sector in sorted({s for _,s in labels.values()}))
+    return f'''<form class="filters" id="catalog-filter" data-root="{root}" hidden>
 <label>Search listings<input type="search" name="q" placeholder="Try coffee, Burnaby or 090111"></label>
 <label class="compact">Sector<select name="sector"><option value="">All sectors</option>{options}</select></label>
-<button type="button">Clear filters</button></form><p id="search-status" class="status" role="status"></p>'''
+<button type="button">Clear filters</button></form>
+<div id="suggestions" class="actions" hidden><span>Try</span>
+<button type="button">Telescopes</button><button type="button">Hard drives</button><button type="button">Chocolate</button>
+<button type="button">Langley</button><button type="button">Halifax</button></div>
+<p id="search-status" class="status" role="status"></p>
+'''
 
 
-def overview(meta, products, labels, root, directory=False):
+def overview(meta, products, labels, root, directory=False, featured=None):
     latest = max(meta['years'])
     count = len(products)
-    body = catalogue(products, labels, root)
-    form = search_form(labels)
+    form = search_form(labels,root)
+    results = '<div id="matches" class="grid"></div><button id="more" hidden>Show more products</button>'
+    if featured is None:
+        featured = list(products)[:12]
+    picks = [code for code in featured if code in products]
+    examples = ''.join(product_card(code,labels[code],products[code]['years'][max(products[code]['years'])],root) for code in picks)
     if directory:
         return (f'<section class="hero"><div class="wrap"><p class="eyebrow">Import Trail · Product directory</p>'
-                f'<h1>Canadian importer reports by product</h1><p>Explore {count} selected goods from the Canadian Importers Database. '
-                f'The latest trade year is {latest}.</p></div></section>' + section('Find a product', form + body, 'products'))
+                f'<h1>Canadian importer reports by product</h1><p>Browse {count:,} goods. Each code has a published importer in at least one saved year. '
+                f'The newest trade year is {latest}.</p></div></section>' + section('Find a product',form+results,'products')
+                + section('Browse all sectors',directory_links(products,labels,root),'directory'))
     code = '090111'
     example = ''
     if code in products:
@@ -81,21 +103,25 @@ def overview(meta, products, labels, root, directory=False):
         bands = [b for b in capture.get('concentration', []) if b[0] is not None]
         if bands:
             count_firms, value, share = bands[-1]
-            example = f'''<aside class="sample"><small>Inside one product · Green coffee beans · {year}</small>
+            example = f'''<aside class="sample"><small>Green coffee beans · {year}</small>
 <strong class="number">{share:g}% of import value</strong><div class="bar" aria-hidden="true"><i style="width:{share:g}%"></i></div>
-<p>ISED attributes this share to a group of {count_firms} major importers.</p>
-{link(root + route(code,year,year), 'Explore the green coffee report →')}</aside>'''
-    hero = f'''<section class="hero"><div class="wrap intro"><div><p class="eyebrow">Canadian Importers Database · Trade year {latest}</p>
-<h1>Who imports goods into Canada?</h1><p>Search by product, importer, city, origin or HS code to find companies listed in Canadian customs records.</p>
-{form}
-<p>{link('#products', 'Browse the '+str(count)+' products ↓')}</p></div>{example}</div></section>'''
+<p>{count_firms} major importers together accounted for CAD {value:,}.</p>
+{link(root + route(code,year,year)+'#concentration', 'See the coffee figures →')}</aside>'''
+    hero = f'''<section class="hero"><div class="wrap intro"><div><p class="eyebrow">Canada · {min(meta['years'])}–{latest} trade records</p>
+<h1>Who imports goods into Canada?</h1><p>Explore {count:,} product categories. Pick one to see which businesses appear in customs records and where the goods came from.</p></div>{example}</div></section>'''
     years = ' · '.join(link(meta['years'][y]['catalogue'], y+' source edition') for y in sorted(meta['years'],reverse=True))
     notes = f'''<div class="notes"><p>Innovation, Science and Economic Development Canada (ISED) publishes annual lists of major importers using customs records. The national product list and the product-and-origin lists have separate coverage. Companies may include brokers and non-resident importers.</p>
-<p>The source check runs monthly. Latest trade year <b>{latest}</b>. Last successful source check <time>{date_text(meta['checked_at'])}</time>.</p>
+<p>Each monthly check reads the two newest editions. New six-digit product codes appear automatically when a saved year lists an importer. The directory excludes arms, explosives, military goods and some specialist classifications. We add everyday names, search synonyms and selected value tables by hand.</p>
+<p>A code can cover several kinds of goods. Check the official wording before drawing conclusions. Searches for firms, locations and origins cover the newest saved report per code. Open earlier years on its page.</p>
+<p>Latest trade year <b>{latest}</b>. Last successful source check <time>{date_text(meta['checked_at'])}</time>.</p>
 <p>{years} · {link(FAQ, 'ISED methodology')} · {link(OGL, 'Open Government Licence – Canada')}</p>
 <p>Use {link(EXPORT, 'Export Neighbours')} to explore Canadian exports, or {link(MAPLE, 'Maple Label’s Québec coffee and cheese examples')} to read Canadian-origin claims on retail packaging.</p>
 <p>Search filters run in your browser. The current filter appears in the page address for sharing.</p></div>'''
-    return hero + section('Product reports', body, 'products') + section('Sources and coverage', notes, 'sources')
+    search = '<p>Search by product, customs code, company, city or country of origin. Listings use the newest report for each code.</p>'+form+results
+    browse = f'<p>{link(root+"records/",f"Browse all {count:,} products by sector →")}</p>'
+    return (hero + section('Explore the catalogue',search+browse,'products')
+            + section('Start with a shipment','<div class="grid">'+examples+'</div>','featured')
+            + section('Sources and coverage',notes,'sources'))
 
 
 def address(firm):
@@ -115,16 +141,31 @@ def national_table(capture):
 
 def origin_lists(capture):
     groups = []
-    for country, indexes in capture['origins'].items():
+    for i,(country, indexes) in enumerate(capture['origins'].items()):
         firms = [capture['firms'][i] for i in indexes]
         entries = ''.join(f'<li>{escape(firm[0])}<span class="meta">{escape(address(firm))}</span></li>' for firm in firms)
         plural = 'entry' if len(firms) == 1 else 'entries'
-        groups.append(f'<details class="origin"><summary>{escape(country)} · {len(firms):,} {plural}</summary><ul>{entries}</ul></details>')
+        groups.append(f'<details class="origin" id="origin-{i}" data-country="{escape(country)}"><summary>{escape(country)} · {len(firms):,} {plural}</summary><ul>{entries}</ul></details>')
     if not groups:
         return '<p>ISED’s product-and-origin workbook has no published listings for this product and year.</p>'
     return (f'<p>Choose an origin to see the companies ISED lists for this exact product and origin. '
             'Confidentiality rules limit which lists are published. A company can appear in several lists.</p>'
             f'<div class="origins">{"".join(groups)}</div>')
+
+
+def origin_chart(capture, year, code, name):
+    origins = capture['origins']
+    if not origins:
+        return ''
+    ranked = sorted(enumerate(origins.items()),key=lambda item:-len(item[1][1]))[:10]
+    maximum = len(ranked[0][1][1])
+    bars = ''.join(f'<a href="#origin-{i}"><span>{escape(country)}</span>'
+                   f'<i aria-hidden="true" style="--share:{len(refs)/maximum:.3%}"></i><b>{len(refs):,}</b></a>'
+                   for i,(country,refs) in ranked)
+    return section('Which origins have the most listed importers?', f'''<p class="eyebrow">{escape(name)} · HS {code} · {year}</p>
+<p>Each bar counts importer entries on one origin list. A business can appear on several lists. The counts cannot tell you how much came from each country.</p>
+<p>Choose an origin to read its list. Showing {len(ranked)} of {len(origins)} published origins.</p>
+<div class="ranking">{bars}</div><p>{link('#origins','Browse every published origin ↓')}</p>''','origin-chart')
 
 
 def concentration_table(bands):
@@ -149,28 +190,31 @@ def profile(code, year, product, labels, meta, root):
     national, origins = len(capture['national']), len(capture['origins'])
     switch = ' '.join(f'<strong aria-current="page">{y}</strong>' if y == year else link(root+route(code,y,latest), y) for y in sorted(years,reverse=True))
     bands = capture.get('concentration', [])
-    classification = 'ISED product description' if capture.get('description_source','ISED') == 'ISED' else 'Product classification'
+    classification = 'ISED product description' if capture.get('description_source','ISED') == 'ISED' else (
+        'Description from '+capture['description_source']+' (missing in this edition)' if capture.get('description_source','').startswith('ISED ') else 'Description unavailable')
     hero = f'''<section class="hero"><div class="wrap"><p class="eyebrow">{escape(sector)} · HS {code} · Trade year {year}</p>
-<h1>Canadian importers of {escape(name.lower())}</h1><p>{classification} · {escape(capture['description'])}</p>
+<h1>Canadian importers of {escape(name)}</h1><p>{classification} · {escape(capture['description'])}</p>
 <div class="summary"><div class="metric"><b>{national:,}</b>Published national entries</div>
 <div class="metric"><b>{origins:,}</b>Origins with published lists</div></div>
 <nav class="years" aria-label="Trade year"><span>Trade year</span>{switch}</nav><p class="links">
-{link('#national','National importer list')} {link('#origins','Browse by origin')} {link('#concentration','Import values and shares') if bands else ''}</p></div></section>'''
+{link('#national','National importer list')} {link('#origin-chart' if origins else '#origins','Compare origins')} {link('#concentration','Import values and shares') if bands else ''}</p></div></section>'''
     receipt = meta['years'][year]
     sources = [link(receipt['catalogue'], 'ISED '+year+' data catalogue')]
     sources.extend(link(u, name+' workbook') for name,u in receipt['files'].items())
     sources += [link(REPORT+code,'Latest ISED product report'),link(root+'data/products/'+code+'.json','Download this product’s saved editions (JSON)')]
     source_list = '<ul class="source-list">'+''.join('<li>'+s+'</li>' for s in sources)+'</ul>'
     context = [link(root+'records/','All Canadian importer reports')]
-    context += [link(root+'records/hs-'+c+'/', n) for c,(n,s) in labels.items() if s==sector and c!=code][:4]
+    from itertools import islice
+    nearby = ((c,n) for c,(n,s) in labels.items() if c[:4]==code[:4] and c!=code)
+    context += [link(root+'records/hs-'+c+'/',n) for c,n in islice(nearby,4)]
     if code.startswith('0901') or code=='851671':
         context.append(link(MAPLE, 'Maple Label · Québec coffee and cheese claims'))
     context.append(link(EXPORT, 'Export Neighbours · Canadian export markets'))
-    notes = (f'<p>The lists use Canadian customs records. Importers can include customs brokers and businesses based abroad. '
+    notes = (f'<p>The lists use Canadian customs records. A zero means no entries were published in that list. It says nothing about whether goods crossed the border. Importers can include customs brokers and businesses based abroad. '
              f'ISED identifies major importers covering up to 80% of import value, subject to its disclosure rules. '
              f'An importer’s address and the product’s country of origin describe different things. '
              f'{link(FAQ,"Read ISED’s methodology")}.</p><p>Trade year {year}. Edition workbooks checked {date_text(receipt.get("checked_at",meta["checked_at"]))}. '
              f'Contains information licensed under the {link(OGL,"Open Government Licence – Canada")}.</p>')
-    return (hero + concentration_table(bands) + section('National importer list',national_table(capture),'national')
+    return (hero + origin_chart(capture,year,code,name) + concentration_table(bands) + section('National importer list',national_table(capture),'national')
             + section('Importers by country of origin',origin_lists(capture),'origins') + section('Sources and downloads',notes+source_list,'sources')
             + section('Explore more', '<div class="links">'+' '.join(context)+'</div>'))

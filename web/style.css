@@ -1,12 +1,12 @@
 :root {
-  color-scheme: light;
-  --ink: #192e31;
-  --teal: #155a53;
-  --paper: #faf9f2;
-  --panel: #fffefa;
-  --rule: #cdd5c9;
-  --rust: #8c3c23;
-  --muted: #4a605c;
+  color-scheme: dark;
+  --ink: #fff1d7;
+  --teal: #ffbb68;
+  --paper: #1e2034;
+  --panel: #2b2e48;
+  --rule: #535574;
+  --rust: #ff9865;
+  --muted: #c4c7dd;
   font: 16px/1.55 "Work Sans",system-ui,sans-serif;
   color: var(--ink);
   background: var(--paper);
@@ -25,7 +25,7 @@ a:hover {
   text-decoration-thickness: .14em;
 }
 :focus-visible {
-  outline: 3px solid #bb6237;
+  outline: 3px solid #79ebdc;
   outline-offset: 3px;
 }
 [hidden] {
@@ -53,7 +53,7 @@ header {
 }
 .brand {
   color: var(--ink);
-  font-family: "Spectral",Georgia,serif;
+  font-family: Georgia,serif;
   font-size: 1.45rem;
   text-decoration: none;
   display: flex;
@@ -63,7 +63,7 @@ header {
 }
 .brand span {
   background: var(--teal);
-  color: white;
+  color: var(--paper);
   border-radius: 3px;
   line-height: 1.5;
   padding: 0 .35rem;
@@ -78,12 +78,13 @@ nav {
 .skip:focus {
   left: 1rem;
   top: 1rem;
-  background: white;
+  background: var(--paper);
   z-index: 4;
   padding: .5rem;
 }
 .hero {
-  padding-block: clamp(1.75rem,5vw,3.6rem);
+  padding-block: clamp(1.3rem,3vw,2.35rem);
+  background: linear-gradient(105deg,#25263f 15%,transparent),repeating-linear-gradient(115deg,#333653 0 10px,#383a58 10px 12px);
   border-bottom: 1px solid var(--rule);
 }
 .intro {
@@ -93,7 +94,7 @@ nav {
   align-items: center;
 }
 .hero h1 {
-  font-family: "Spectral",Georgia,serif;
+  font-family: Georgia,serif;
   font-size: clamp(2.25rem,5vw,4.25rem);
   font-weight: 600;
   letter-spacing: -.04em;
@@ -105,8 +106,9 @@ nav {
   margin: .5rem 0;
 }
 .sample {
-  border-left: .3rem solid #d9a268;
-  background: var(--teal);
+  border: 1px solid #72654c;
+  border-left: .3rem solid #ffb34d;
+  background: #232439;
   padding: clamp(1rem,3vw,1.8rem);
   color: #fffdf4;
   border-radius: 0 .5rem .5rem 0;
@@ -117,7 +119,7 @@ nav {
 }
 .sample .number {
   display: block;
-  font-family: "Spectral",Georgia,serif;
+  font-family: Georgia,serif;
   font-size: clamp(1.75rem,3vw,2.65rem);
   line-height: 1.2;
 }
@@ -127,7 +129,7 @@ nav {
 .bar {
   margin: 1rem 0 .6rem;
   height: .5rem;
-  background: #76a397;
+  background: #505374;
   border-radius: 1rem;
   overflow: hidden;
 }
@@ -148,7 +150,7 @@ nav {
   border-bottom: 1px solid var(--rule);
 }
 h2,h3 {
-  font-family: "Spectral",Georgia,serif;
+  font-family: Georgia,serif;
   line-height: 1.18;
   margin: .35rem 0 .65rem;
 }
@@ -160,7 +162,7 @@ h3 {
 }
 .filters {
   padding: 1rem;
-  background: #e8efe6;
+  background: #303450;
   border: 1px solid var(--rule);
   border-radius: .5rem;
   display: flex;
@@ -177,7 +179,7 @@ h3 {
 }
 .filters input,.filters select,.filters button, button {
   display: block;
-  border: 1px solid #6e8580;
+  border: 1px solid #8589a5;
   border-radius: .24rem;
   padding: .65rem;
   width: 100%;
@@ -245,7 +247,7 @@ h3 {
 }
 .years strong {
   background: var(--teal);
-  color: white;
+  color: var(--paper);
 }
 .summary {
   display: grid;
@@ -255,8 +257,8 @@ h3 {
 }
 .metric {
   padding: .9rem 1rem;
-  background: #e8efe6;
-  border-left: 3px solid #9cae99;
+  background: #303450;
+  border-left: 3px solid #ffbb68;
 }
 .metric b {
   font-size: 1.65rem;
@@ -276,7 +278,7 @@ h3 {
   overflow-wrap: anywhere;
 }
 .comp th {
-  background: #edf2ea;
+  background: #343955;
   font-size: .92rem;
 }
 .comp caption {
@@ -315,7 +317,7 @@ h3 {
   margin: .35rem 0;
 }
 .how {
-  background: #e6eee7;
+  background: #303450;
 }
 .how p {
   max-width: 75ch;
@@ -371,3 +373,57 @@ footer .links {
     padding-block: 1.3rem;
   }
 }
+
+/* Indigo cargo ledger, with amber links and mint quantities. */
+.eyebrow,.code,.number { color:#96e6d4; }
+.code { display:block; margin-bottom:.4rem; }
+.sample .number { color:#ffcb84; }
+.sample small,.metric b,.ranking b { font-variant-numeric:tabular-nums; }
+.sample small { text-transform:uppercase; letter-spacing:.09em; }
+.brand span { font-family:system-ui,sans-serif; }
+.product { border-top:3px solid #8e91ca; }
+.product:hover,.ranking a:hover { background:#393b5b; }
+.product b { margin-bottom:.4rem; }
+.reason { display:block; color:#ffce92; margin-top:.5rem; font-size:.93rem; }
+#suggestions { display:flex; align-items:center; margin:.7rem 0; }
+#suggestions button,#more { margin:0; width:auto; font-weight:600; color:var(--teal); cursor:pointer; }
+#suggestions button:hover,#more:hover,.filters button:hover { background:#43466c; }
+#more { margin:1rem auto; }
+input::placeholder { color:var(--muted); opacity:1; }
+.directory { border-bottom:1px solid var(--rule); }
+.directory summary { cursor:pointer; font-weight:650; padding:.75rem .2rem; }
+.directory li { margin:.55rem 0; }
+.ranking { max-width:54rem; padding:.65rem; border:1px solid var(--rule); background:var(--panel); }
+.ranking a { display:grid; grid-template-columns:minmax(7rem,1fr) 2fr 4rem; gap:.85rem; align-items:center; padding:.45rem .4rem; text-decoration:none; }
+.ranking span { text-decoration:underline; text-underline-offset:.2em; }
+.ranking i { height:1rem; background:linear-gradient(to right,#8cdecd var(--share),#414461 var(--share)); }
+.ranking b { text-align:right; color:var(--ink); }
+#origin-chart p { max-width:61ch; }
+.origin:target { border:2px solid #8cdecd; }
+.origin { scroll-margin-top:1rem; }
+.matched { background:#495073; outline:2px solid #8cdecd; padding:.35rem; }
+#matching-firm { background:#373a59; }
+#matching-firm .links { padding-bottom:.5rem; }
+@media(max-width:680px) {
+ .intro { gap:.45rem; }
+ .sample { font-size:.91rem; }
+ .sample .number { font-size:1.42rem; }
+ .sample .bar { margin:.4rem 0; }
+ .ranking a { grid-template-columns:minmax(5rem,1fr) 1.1fr 2.6rem; gap:.45rem; }
+ .filters { padding:.6rem; }
+ #suggestions { gap:.4rem; }
+}
+@media print {
+ :root { color-scheme:light; --ink:#111; --teal:#222; --muted:#444; --panel:#fff; --paper:#fff; }
+ .hero,.sample,.filters,.metric,.comp th { background:white; color:black; }
+ .eyebrow,.code,.sample small,.sample a,.sample .number { color:black; }
+}
+
+@media(max-width:680px) {
+ body:has(#catalog-filter:not([hidden])) .sample { display:none; }
+ #products { padding-top:.5rem; }
+ .filters label,.filters label.compact { flex-basis:100%; }
+ .filters button { padding:.32rem .65rem; }
+}
+#catalog-filter { scroll-margin-top:.5rem; }
+.brand span { font-variant-emoji:text; }

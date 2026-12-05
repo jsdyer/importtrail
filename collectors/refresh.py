@@ -13,6 +13,7 @@ import os
 import re
 import shutil
 from workbooks import rows
+from catalogue import eligible, pack, unpack
 
 ROOT = Path(__file__).resolve().parents[1]
 SEARCH = 'https://open.canada.ca/data/api/3/action/package_search?'
@@ -81,11 +82,15 @@ def selected(path, wanted, required):
             continue
         value = row[id_col]
         code = str(int(value)).zfill(6) if isinstance(value, (int,float)) else str(value or '').strip().zfill(6)
-        if code in wanted:
+        if not re.fullmatch(r'[0-9]{6}',code) or code=='000000':
+            if any(str(c or '').strip() for c in row):
+                raise ValueError('Invalid HS6 code in '+path.name)
+            continue
+        if wanted is None or code in wanted:
             yield code, [str(row[i] or '').strip() if i < len(row) else '' for i in positions]
 
 
-def extract(paths, year, products):
+def extract(paths, year, products=None):
     labels = dict((code, cols[0]) for code, cols in selected(paths[FILES[0]], products, ['DESCRIPTION_ENG']))
     nationwide = defaultdict(set)
     by_origin = defaultdict(lambda: defaultdict(set))
@@ -106,8 +111,10 @@ def extract(paths, year, products):
     if not (labels.keys() & nationwide.keys()) or not by_origin:
         raise ValueError('Source has no matching importer evidence')
     result = {}
-    for code in products.keys() & (labels.keys() | nationwide.keys() | by_origin.keys()):
-        description = labels.get(code) or products[code][0]
+    for code in labels.keys() | nationwide.keys() | by_origin.keys():
+        description = labels.get(code) or (products or {}).get(code,[''])[0]
+        if not eligible(code,description):
+            continue
         national = nationwide[code]
         origins = by_origin[code]
         people = sorted(national.union(*origins.values()))
@@ -140,9 +147,8 @@ def concentration(raw, code, expected_year):
 
 
 def refresh(cache=None):
-    products = read_json(ROOT/'config/products.json')
     featured = read_json(ROOT/'config/concentration.json')
-    if not all(re.fullmatch(r'\d{6}', k) for k in products) or set(featured) - products.keys():
+    if not all(re.fullmatch(r'[0-9]{6}', k) for k in featured):
         raise ValueError('Review the product configuration')
     with TemporaryDirectory(dir=ROOT) as tmp:
         folder = Path(tmp)
@@ -162,36 +168,37 @@ def refresh(cache=None):
                 else:
                     download(url,path)
                 paths[name] = path
-            result = extract(paths, year, products)
-            if year == current and products.keys() - result.keys():
-                raise ValueError('Selected product classification changed; review missing codes before updating')
+            result = extract(paths, year)
+            previous = dict(unpack(dest/'chapters'/year))
+            if len(result) < 1000 or (previous and len(result) < len(previous)*.8):
+                raise ValueError('Unexpected loss of product coverage')
+            if year == current and set(featured) - result.keys():
+                raise ValueError('Review missing concentration codes')
+            for code, row in previous.items():
+                if code in result and 'concentration' in row and (year!=current or code not in featured):
+                    result[code]['concentration'] = row['concentration']
+            revised[year] = result
             meta['years'][year] = {**receipt, 'checked_at':stamp, 'sha256':{name:hashlib.sha256(p.read_bytes()).hexdigest() for name,p in paths.items()}}
-            for code,label in products.items():
-                item = revised.setdefault(code, read_json(dest/'products'/f'{code}.json') if (dest/'products'/f'{code}.json').exists() else {'years':{}})
-                if code in result:
-                    previous = item['years'].get(year, {})
-                    item['years'][year] = result[code]
-                    if year != current and 'concentration' in previous:
-                        item['years'][year]['concentration'] = previous['concentration']
-                else:
-                    item['years'].pop(year, None)
         def collect(code):
             path = folder/(code+'.html')
             download(REPORT+code,path)
             return code, concentration(path.read_bytes(),code,current)
         with ThreadPoolExecutor(max_workers=2) as pool:
             for code, bands in pool.map(collect, featured):
-                revised[code]['years'][current]['concentration'] = bands
+                revised[current][code]['concentration'] = bands
         meta['checked_at'] = stamp
         # The workflow publishes only after every source, test and offline build succeeds.
-        for code, item in revised.items():
-            save(folder/'verified'/f'{code}.json',item)
+        for year, records in revised.items():
+            pack(folder/'verified'/year,records)
         save(folder/'verified-meta.json',meta)
-        (dest/'products').mkdir(parents=True,exist_ok=True)
-        for code in revised:
-            os.replace(folder/'verified'/f'{code}.json',dest/'products'/f'{code}.json')
+        (dest/'chapters').mkdir(parents=True,exist_ok=True)
+        for year in revised:
+            target=dest/'chapters'/year
+            if target.exists():
+                target.rename(folder/('previous-'+year))
+            (folder/'verified'/year).rename(target)
         os.replace(folder/'verified-meta.json',dest/'editions.json')
-        print(f'Checked {len(revised)} products across {", ".join(releases)}; latest edition {current}.')
+        print(f'Checked {len(revised[current])} classifications in {current} and retained earlier years.')
 
 
 if __name__ == '__main__':
