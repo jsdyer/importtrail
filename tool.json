@@ -1,7 +1,7 @@
 {
   "id": "importtrail",
   "title": "Import Trail",
-  "description": "Explore thousands of Canadian import categories. Find companies, compare origin lists and browse annual reports by product or customs code.",
+  "description": "Explore thousands of Canadian import categories. Find companies, compare origin lists and browse annual reports by product or customs code. Compare customs deposits and guarantees.",
   "category": "money",
   "tags": [
     "imports",
@@ -15,7 +15,9 @@
     "telescopes",
     "electronics",
     "customs",
-    "countries of origin"
+    "countries of origin",
+    "CARM customs security",
+    "release prior to payment"
   ],
   "icon": "package-search",
   "url": "/importtrail/",
@@ -32,6 +34,7 @@
     "title": "Canadian importers by product and trade year"
   },
   "use_cases": [
+    {"path": "customs-security/", "title": "How much customs security must a Canadian importer post?"},
     {
       "path": "records/hs-900580/",
       "title": "Which companies import telescopes and related optical instruments?"

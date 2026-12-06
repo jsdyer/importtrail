@@ -23,10 +23,10 @@ class ImportTrailTests(unittest.TestCase):
 
     def test_sitemap_contains_only_published_results_with_unique_canonicals(self):
         locs = [n.text for n in ElementTree.parse(self.dist/'sitemap.xml').findall('./{*}url/{*}loc')]
-        self.assertEqual(len(locs),self.status['product_year_count']+1)
+        self.assertEqual(len(locs),self.status['product_year_count']+2)
         self.assertEqual(len(locs),len(set(locs)))
         for url in locs:
-            self.assertTrue(url.startswith(BASE+'records/'))
+            self.assertTrue(url.startswith(BASE+'records/') or url==BASE+'customs-security/')
             page=(self.dist/url.removeprefix(BASE)/'index.html').read_text()
             self.assertIn(f'rel="canonical" href="{url}"', page)
             self.assertEqual(page.count('<h1>'),1)

@@ -209,6 +209,7 @@ def profile(code, year, product, labels, meta, root):
     context += [link(root+'records/hs-'+c+'/',n) for c,n in islice(nearby,4)]
     if code.startswith('0901') or code=='851671':
         context.append(link(MAPLE, 'Maple Label · Québec coffee and cheese claims'))
+    context.append(link(root+'customs-security/','How much security must an importer post for release before payment?'))
     context.append(link(EXPORT, 'Export Neighbours · Canadian export markets'))
     notes = (f'<p>The lists use Canadian customs records. A zero means no entries were published in that list. It says nothing about whether goods crossed the border. Importers can include customs brokers and businesses based abroad. '
              f'ISED identifies major importers covering up to 80% of import value, subject to its disclosure rules. '

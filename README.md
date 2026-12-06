@@ -1,10 +1,16 @@
 # Import Trail
 
 <!-- coolcode:guide -->
-Try **Telescopes**, **Hard drives** or **Langley**. Open a product and choose a bar to see the importers listed for that origin. Switch years above the chart. Bars count entries, so they cannot show which country supplied the greatest dollar value. New product codes enter automatically when the monthly check finds published importer listings.
+Try Telescopes, Hard drives or Langley. Compare an importer’s cash deposit with written security and see why a single busy month can change both. Open a product and choose a bar to see the importers listed for that origin. Switch years above the chart. Bars count entries, so they cannot show which country supplied the greatest dollar value. New product codes enter automatically when the monthly check finds published importer listings.
 <!-- /coolcode:guide -->
 
 [Open Import Trail](https://coolcode.ca/importtrail/) · [Browse reports](https://coolcode.ca/importtrail/records/) · [Green coffee beans](https://coolcode.ca/importtrail/records/hs-090111/)
+
+## Customs security
+
+[Try the CARM calculator](https://coolcode.ca/importtrail/customs-security/). The balances are fictional and stay in the tab. An optional example query accepts steady, rush, small or large. Product values cannot identify a firm’s customs account. The cargo ship favicon also marks the header.
+
+Each monthly refresh runs `python scripts/check_security.py` against the CBSA memorandum. A changed or unavailable PDF raises a warning. Check the memorandum landing page for superseding rules too. After reviewing, update the digest, date, examples and sources in web/customs-security, the tests and any related quiz figures. Build and publish as below.
 
 ## Using the directory
 

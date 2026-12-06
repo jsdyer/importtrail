@@ -427,3 +427,29 @@ input::placeholder { color:var(--muted); opacity:1; }
 }
 #catalog-filter { scroll-margin-top:.5rem; }
 .brand span { font-variant-emoji:text; }
+.brand img{width:38px;height:38px}
+.security{max-width:62rem;padding-block:1rem 3rem}
+.security #lab{padding:clamp(.7rem,2.5vw,1.6rem);background:#292c47;border:1px solid var(--rule);border-radius:1rem}
+.security h2{margin-top:1.7rem}
+.security #lab h2{margin-top:0}
+.security .choices{display:flex;flex-wrap:wrap;gap:.45rem}
+.security button{width:auto;cursor:pointer;min-height:44px}
+.security button[aria-pressed=true]{background:#ffbb68;color:#1e2034;font-weight:bold}
+.security button[aria-pressed=true]::before{content:'✓ '}
+.security #months{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(.12rem,1vw,.55rem);margin:1.4rem 0 .5rem}
+.security #months div{height:8.5rem;display:flex;flex-direction:column;justify-content:end;text-align:center;font-size:.8rem;color:var(--muted)}
+.security #months span{background:#91a3cc;border-radius:.2rem .2rem 0 0}
+.security #months .peak,.security #depositBar{background:#ffbb68}
+.security #highest{color:#ffbb68}
+.security .options,.security #balances{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
+.security article{padding:1rem;background:#17192c;border-radius:.5rem}
+.security article strong{display:block;font-size:clamp(1.55rem,4vw,2.5rem);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.security .rail{background:#404361;height:.65rem;border-radius:.3rem;overflow:hidden;margin:.2rem 0 .7rem}
+.security .rail i{display:block;height:100%;background:#79ebdc}
+.security summary{cursor:pointer;color:#ffbb68;padding:.7rem 0;font-weight:bold}
+.security #balances{grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))}
+.security input{display:block;width:100%;padding:.6rem;font:inherit}
+.security .scroll{overflow:auto}
+.security table{width:100%}
+.security caption{text-align:left}
+@media(max-width:620px){.security .options{grid-template-columns:minmax(0,1fr)}}

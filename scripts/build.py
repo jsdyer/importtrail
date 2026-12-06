@@ -62,6 +62,8 @@ def build(root=ROOT):
         stage.mkdir()
         for name in ('style.css','app.mjs','model.mjs','favicon.svg'):
             shutil.copyfile(root/'web'/name,stage/name)
+        shutil.copytree(root/'web/customs-security',stage/'customs-security')
+        (stage/'customs-security/content.html').unlink()
         (stage/'data/products').mkdir(parents=True)
         shutil.copyfile(root/'data/editions.json',stage/'data/editions.json')
         cards,names = search_indexes(products,labels,browse['aliases'])
@@ -82,7 +84,9 @@ def build(root=ROOT):
                 head = f'<link rel="canonical" href="{url}"><meta property="og:url" content="{url}"><meta property="og:title" content="{escape(title)}"><meta property="og:description" content="{escape(description)}"><meta property="og:type" content="website">'
                 trail = [{'@type':'ListItem','position':1,'name':'Import Trail','item':BASE},
                          {'@type':'ListItem','position':2,'name':'Product directory','item':BASE+'records/'}]
-                if path!='records/':
+                if path=='customs-security/':
+                    trail[1].update(name=title,item=url)
+                elif path!='records/':
                     trail.append({'@type':'ListItem','position':3,'name':title,'item':url})
                 crumbs = {'@context':'https://schema.org','@type':'BreadcrumbList','itemListElement':trail}
                 head += f'<script type="application/ld+json">{embedded(crumbs)}</script>'
@@ -104,6 +108,9 @@ def build(root=ROOT):
 
         write('', 'Find Canadian importers by product, origin or company · Import Trail', tool['description'],
               overview(meta,products,labels,'./',featured=browse['featured']))
+        write('customs-security/','Canadian customs bond or deposit? CARM security calculator',
+              'Compare a cash deposit with written security for release before payment in Canada. Change 12 monthly balances to see the $5,000 minimum and $10 million cap.',
+              (root/'web/customs-security/content.html').read_text(encoding='utf-8'))
         write('records/','Canadian importer reports by product and trade year · Import Trail',
               f'Browse {len(products)} Canadian importer product reports by sector and HS code, including published company and origin lists.',
               overview(meta,products,labels,'../',directory=True))

@@ -15,6 +15,28 @@ class Quiet(SimpleHTTPRequestHandler):
         pass
 
 
+def check_security(page,base,js=True):
+    page.goto(base)
+    page.get_by_role('link',name='Customs security calculator').click()
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    if not js:
+        assert '$60,000' in page.inner_text('table')
+        return
+    page.wait_for_selector('#agreement')
+    assert page.inner_text('#agreement')=='$60,000'
+    page.click('[data-example=steady]')
+    assert page.inner_text('#agreement')=='$10,000'
+    page.click('[data-example=small]')
+    assert page.inner_text('#deposit')=='$3,000'
+    page.click('summary')
+    page.locator('#balances input').first.fill('15000001')
+    assert page.inner_text('#deposit')=='$10,000,000'
+    assert page.inner_text('#agreement')=='$7,500,000.50'
+    page.locator('#balances input').first.fill('')
+    assert page.is_hidden('#out')
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+
+
 def main():
     data=ROOT/'dist/data/products'
     coffee=json.loads((data/'090111.json').read_text())['years']
@@ -89,6 +111,7 @@ def main():
                     assert f'/{prior}/' in page.url and prior in page.locator('.years strong').inner_text()
                     assert 'Canadian importers' in page.locator('h1').inner_text()
                     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                    check_security(page,base,js)
                     ctx.close()
                 assert not errors, errors
                 browser.close()
