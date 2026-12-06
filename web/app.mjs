@@ -101,6 +101,15 @@ function revealOrigin(){
   detail.scrollIntoView({block:"start"});
 }
 const query=new URLSearchParams(location.search);
+// Keep dated evidence links on the same edition when a newer report takes the base URL.
+const edition = query.get("year");
+const earlier = [...document.querySelectorAll(".years a")].find(a => a.textContent === edition);
+if (earlier) {
+  const target = new URL(earlier.href);
+  target.search = location.search;
+  target.hash = location.hash;
+  location.replace(target);
+}
 const origin=query.get("origin");
 if(origin&&(!location.hash||location.hash==="#origins")){
   const detail=[...document.querySelectorAll(".origin")].find(item=>item.dataset.country===origin);

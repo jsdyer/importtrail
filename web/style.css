@@ -215,6 +215,9 @@ h3 {
   color: var(--ink);
   font-size: 1.05rem;
 }
+.finding {border-top:3px solid var(--teal);overflow-wrap:anywhere}
+.finding b {margin:.25rem 0;text-decoration:underline;text-underline-offset:.15em}
+.finding span:last-child {color:var(--ink)}
 .product:hover {
   border-color: var(--teal);
 }

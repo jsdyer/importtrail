@@ -30,9 +30,23 @@ class ImportTrailTests(unittest.TestCase):
             page=(self.dist/url.removeprefix(BASE)/'index.html').read_text()
             self.assertIn(f'rel="canonical" href="{url}"', page)
             self.assertEqual(page.count('<h1>'),1)
+            # The hub bundles its shared finder into this script on every ordinary page.
+            self.assertIn('/assets/tool-metrics.js', page)
         home=(self.dist/'index.html').read_text()
         self.assertIn('"@type": "Dataset"',home)
         self.assertIn('https://coolcode.ca/maplelabel/records/quebec-cheese-and-coffee/', home)
+
+    def test_independent_lists_and_value_groups(self):
+        from pages import highlights
+        html = highlights(self.products, './', '2024')
+        self.assertIn('79.35%', html)
+        self.assertIn('2,009 entries', html)
+        self.assertIn('0 national entries', html)
+        self.assertIn('7 entries for Canadian re-imports', html)
+        self.assertEqual(highlights({}, './', '2030'), '')
+        for href in re.findall(r'href="([^"]+)"', html):
+            path, anchor = href.split('#')
+            self.assertIn(f'id="{anchor}"', (self.dist / path / 'index.html').read_text())
 
     def test_green_coffee_evidence_in_static_markup(self):
         record=self.products['090111']['years']['2024']

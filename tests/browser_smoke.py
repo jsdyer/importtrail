@@ -63,6 +63,15 @@ def main():
                     page.goto(base)
                     assert page.get_by_role('heading',level=1).inner_text()=='Who imports goods into Canada?'
                     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                    if page.locator('#highlights a').count():
+                        page.locator('#highlights a').first.click()
+                        assert page.locator(':target').count() == 1
+                        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                        page.goto(base)
+                    if js:
+                        page.goto(base+'records/hs-090111/?year='+prior+'#national')
+                        page.wait_for_url('**/'+prior+'/?year='+prior+'#national')
+                        page.goto(base)
                     variant='interactive' if js else 'static'
                     page.screenshot(path=str(shots/f'home-{width}-{variant}.png'))
                     if js:

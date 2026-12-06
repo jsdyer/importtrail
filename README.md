@@ -12,6 +12,10 @@ Try Telescopes, Hard drives or Langley. Compare an importer’s cash deposit wit
 
 Each monthly refresh runs `python scripts/check_security.py` against the CBSA memorandum. A changed or unavailable PDF raises a warning. Check the memorandum landing page for superseding rules too. After reviewing, update the digest, date, examples and sources in web/customs-security, the tests and any related quiz figures. Build and publish as below.
 
+## Importer highlights
+
+[Explore the latest lists](https://coolcode.ca/importtrail/#highlights). ISED selects major importers separately for each product and each product and origin. One origin list can therefore have more entries than the national list. Only the concentration tables report combined dollar shares. No individual importer values appear. A dated evidence link can include `?year=2024` before the fragment. When a newer edition arrives, the browser follows the matching trade-year link. With scripts disabled, select the stated year manually.
+
 ## Using the directory
 
 The [telescope and optical instrument report](https://coolcode.ca/importtrail/records/hs-900580/#origin-chart) has nine published origin lists in 2024. China has 26 importer entries, Japan 20 and the United States 15. The classification also includes monoculars and other instruments. A listed firm may handle only one kind of product in the category.
@@ -42,7 +46,7 @@ The scheduled workflow saves validated data and explicitly dispatches the Pages 
 ## Expand or customize
 
 1. Ordinary new product codes need no edit. The collector reads all three workbooks for each of the latest two years, groups listings by code and saves losslessly compressed JSON by year and two-digit chapter in data/chapters/. Inspect one with `xz -dc data/chapters/2024/90.json.xz | python -m json.tool`. Retained years outside the refresh window stay intact. The build derives static pages, per-product JSON downloads, counts, origin charts, search indexes and the child sitemap from those snapshots.
-2. Optionally add a short product label and sector pair in config/products.json. Use six digits as a string to preserve leading zeroes. Other codes use official descriptions and sector defaults from collectors/catalogue.py. Edit config/browse.json to choose homepage cards or add search synonyms. Rebuild offline after label changes. A label alone cannot create an importer record.
+2. Optionally add a short product label and sector pair in config/products.json. Use six digits as a string to preserve leading zeroes. Other codes use official descriptions and sector defaults from collectors/catalogue.py. Edit config/browse.json to choose homepage cards or add search synonyms. To change the linked findings, edit highlights() in scripts/pages.py. It recalculates the counts and shares from the newest trade year and skips missing groups. Review the wording when changing the examples. Rebuild offline after label changes. A label alone cannot create an importer record.
 3. To add cumulative national values, confirm that the current ISED HTML report contains a concentration table, then add the code to config/concentration.json. These four initial reports are a separate selection because the workbooks do not supply the value bands. Run a source refresh and review the edition and totals. If an expected report goes missing, review the configuration before publishing.
 4. Run the commands below, inspect the site and commit changed source, configuration and verified snapshots to main. Alternatively dispatch the refresh workflow for new source data. Check data/status.json, records/ and sitemap.xml on the deployed site.
 

@@ -81,6 +81,62 @@ def search_form(labels, root):
 '''
 
 
+def highlights(products, root, year):
+    cards = []
+
+    def add(code, title, body, anchor):
+        url = root + route(code, year, max(products[code]['years'])) + '#' + anchor
+        cards.append(f'<a class="product finding" href="{url}"><span class="code">HS {code}</span>'
+                     f'<b>{escape(title)} →</b><span>{escape(body)}</span></a>')
+
+    def capture(code):
+        return products.get(code, {}).get('years', {}).get(year, {})
+
+    for code, title in [('847130', 'Who imports portable computers?'),
+                        ('950450', 'Beyond the game console brands')]:
+        row = capture(code)
+        groups = [band for band in row.get('concentration', []) if band[0] is not None]
+        if not groups:
+            continue
+        n, value, share = groups[-1]
+        text = f'The top {n} importers accounted for {share:g}% of Canadian import value (CAD ${value:,} together).'
+        if code == '847130' and 'United States' in row['origins']:
+            text += f' The separate US-origin list has {len(row["origins"]["United States"]):,} entries.'
+        if code == '950450' and any(row['firms'][i][0].startswith('TD SYNNEX ') for i in row['national']):
+            text += ' TD Synnex appears on the national list.'
+        add(code, title, text, 'national' if code == '950450' else 'concentration')
+
+    for code, country, title, product in (
+        ('030612', 'Re-Imports (Canada)', 'Canadian lobster coming back', 'frozen shell-on lobster'),
+        ('080390', 'Costa Rica', 'Why is one banana list longer?', 'bananas excluding plantains'),
+        ('180100', 'United States', 'Look beyond the national cocoa list', 'cocoa beans'),
+        ('950510', 'United States', 'Christmas at the border', 'Christmas articles'),
+    ):
+        row = capture(code)
+        entries = row.get('origins', {}).get(country)
+        if not entries:
+            continue
+        count = len(row['national'])
+        text = (f'For {product}, ISED publishes {count:,} national entries and {len(entries):,} '
+                f'on its separate {country} list.')
+        if code == '030612':
+            text = (f'ISED lists {len(entries):,} entries for Canadian re-imports of frozen shell-on lobster. '
+                    'The records do not explain why it returned.')
+        if code == '180100' and not count:
+            text = (f'ISED publishes 0 national entries for cocoa beans, yet it has lists for '
+                    f'{len(row["origins"])} origins. The US list alone has {len(entries):,} entries.')
+        add(code, title, text, 'origin-chart')
+
+    if not cards:
+        return ''
+    return section(f'Inside the {year} importer lists',
+                   '<p>Innovation, Science and Economic Development Canada (ISED) selects major importers separately '
+                   'for each product and for each product and origin. It aims to cover up to 80% of import value in each group. '
+                   'A business can qualify for one origin alone, so even a single origin list can be longer than '
+                   'the national list. Counts tell you how many entries ISED published. Only a value table gives '
+                   'a dollar share.</p><div class="grid">' + ''.join(cards) + '</div>', 'highlights')
+
+
 def overview(meta, products, labels, root, directory=False, featured=None):
     latest = max(meta['years'])
     count = len(products)
@@ -118,8 +174,11 @@ def overview(meta, products, labels, root, directory=False, featured=None):
 <p>Use {link(EXPORT, 'Export Neighbours')} to explore Canadian exports, or {link(MAPLE, 'Maple Label’s Québec coffee and cheese examples')} to read Canadian-origin claims on retail packaging.</p>
 <p>Search filters run in your browser. The current filter appears in the page address for sharing.</p></div>'''
     search = '<p>Search the latest lists by product, customs code, company, city or origin.</p>'+form+results
-    browse = f'<p>{link(root+"records/",f"Browse all {count:,} products by sector →")}</p>'
+    findings = highlights(products, root, latest)
+    jump = ' · ' + link('#highlights', 'Explore importer highlights ↓') if findings else ''
+    browse = f'<p>{link(root+"records/",f"Browse all {count:,} products by sector →")}{jump}</p>'
     return (hero + section('Explore the catalogue',search+browse,'products')
+            + findings
             + section('Start with a shipment','<div class="grid">'+examples+'</div>','featured')
             + section('Sources and coverage',notes,'sources'))
 
@@ -149,7 +208,7 @@ def origin_lists(capture):
     if not groups:
         return '<p>ISED’s product-and-origin workbook has no published listings for this product and year.</p>'
     return (f'<p>Choose an origin to see the companies ISED lists for this exact product and origin. '
-            'Confidentiality rules limit which lists are published. A company can appear in several lists.</p>'
+            'ISED selects major importers separately for each origin, so a company can appear here even if it is absent from the national list. A company can appear in several lists. Confidentiality rules limit publication.</p>'
             f'<div class="origins">{"".join(groups)}</div>')
 
 
@@ -176,7 +235,7 @@ def concentration_table(bands):
         label = 'All importers' if count is None else f'Top {count}'
         body += f'<tr><td>{label}</td><td>${value:,}</td><td>{pct:g}%</td></tr>'
     return section('How much do the largest importers account for?', f'''<p>ISED groups importers by import value.
-Each row includes the groups above it. Individual company values are confidential.</p>
+Each row includes the groups above it. The last row covers all importers, including those outside the published list. The names below are alphabetical. ISED keeps individual values and ranks confidential.</p>
 <table class="comp"><caption>Cumulative national market concentration</caption>
 <thead><tr><th scope="col">Importer group</th><th scope="col">Canadian dollars</th><th scope="col">Share of import value</th></tr></thead>
 <tbody>{body}</tbody></table>''', 'concentration')
@@ -203,7 +262,7 @@ def profile(code, year, product, labels, meta, root):
     sources.extend(link(u, name+' workbook') for name,u in receipt['files'].items())
     sources += [link(REPORT+code,'Latest ISED product report'),link(root+'data/products/'+code+'.json','Download this product’s saved editions (JSON)')]
     source_list = '<ul class="source-list">'+''.join('<li>'+s+'</li>' for s in sources)+'</ul>'
-    context = [link(root+'records/','All Canadian importer reports')]
+    context = [link(root+'records/','All Canadian importer reports'), link(root+'#highlights','Explore importer highlights')]
     from itertools import islice
     nearby = ((c,n) for c,(n,s) in labels.items() if c[:4]==code[:4] and c!=code)
     context += [link(root+'records/hs-'+c+'/',n) for c,n in islice(nearby,4)]
@@ -212,7 +271,7 @@ def profile(code, year, product, labels, meta, root):
     context.append(link(root+'customs-security/','How much security must an importer post for release before payment?'))
     context.append(link(EXPORT, 'Export Neighbours · Canadian export markets'))
     notes = (f'<p>The lists use Canadian customs records. A zero means no entries were published in that list. It says nothing about whether goods crossed the border. Importers can include customs brokers and businesses based abroad. '
-             f'ISED identifies major importers covering up to 80% of import value, subject to its disclosure rules. '
+             f'ISED selects major importers by value, with a target of up to 80% for each product or product and origin. The actual share varies. ISED can withhold names for confidentiality. '
              f'An importer’s address and the product’s country of origin describe different things. '
              f'{link(FAQ,"Read ISED’s methodology")}.</p><p>Trade year {year}. Edition workbooks checked {date_text(receipt.get("checked_at",meta["checked_at"]))}. '
              f'Contains information licensed under the {link(OGL,"Open Government Licence – Canada")}.</p>')
