@@ -163,3 +163,41 @@ if (nameSearch) {
   nameSearch.addEventListener("submit", e => {e.preventDefault(); filterNames();});
   nameSearch.querySelector("button").addEventListener("click", () => {input.value = ""; filterNames(); input.focus();});
 }
+
+if($("compare")&&!earlier){
+  const panel=$("edition-comparison");
+  let loading=false;
+  const start=async()=>{
+    if(!panel.open||loading)return;
+    loading=true;
+    try{
+      const {mount}=await import("./compare-panel.mjs");
+      await mount($("compare"),$("compare-body"));
+    }catch{
+      loading=false;
+      $("compare-body").textContent="Could not load the comparison. Reopen to retry or use the trade year links above.";
+    }
+  };
+  panel.addEventListener("toggle",start);
+  if(location.hash==="#compare")panel.open=true;
+  addEventListener("hashchange",()=>{if(location.hash==="#compare")panel.open=true;});
+}
+
+// Each link carries the published row fields. Never point to a different row if a list is reordered.
+if(!earlier&&location.hash.startsWith("#entry=")&&$("national")){
+  let firm;
+  try {firm=JSON.parse(decodeURIComponent(location.hash.slice(7)));} catch {firm=null;}
+  const group=origin?[...document.querySelectorAll("details.origin")].find(item=>item.dataset.country===origin):$("national");
+  const rows=group?[...group.querySelectorAll(origin?"li":"tbody tr")]:[];
+  const found=Array.isArray(firm)&&firm.length===3&&rows.find(row=>{
+    const parts=origin?[row.firstChild,row.lastChild]:[...row.cells];
+    return parts[0].textContent===firm[0]&&parts[1].textContent===(firm.slice(1).filter(Boolean).join(", ")||"Location not supplied");
+  });
+  if(found){
+    if(origin)group.open=true;
+    found.classList.add("matched");
+    found.tabIndex=-1;
+    found.focus({preventScroll:true});
+    found.scrollIntoView({block:"center"});
+  }else $("national").before(el("p","This exact entry could not be located. Check the trade year and list.","wrap"));
+}

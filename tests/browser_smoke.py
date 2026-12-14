@@ -120,6 +120,31 @@ def main():
                     assert f'/{prior}/' in page.url and prior in page.locator('.years strong').inner_text()
                     assert 'Canadian importers' in page.locator('h1').inner_text()
                     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                    if js and '2023' in coffee and '2024' in coffee:
+                        page.goto(base+'records/hs-090111/?from=2023&to=2024&origin=Brazil#compare')
+                        page.wait_for_selector('.comparison-rows li')
+                        assert page.locator('.comparison-groups b').all_text_contents()==['5','5','3']
+                        assert '8 entries in 2023 and 10 in 2024' in page.inner_text('#comparison-answer')
+                        assert page.locator('.comparison-warning:visible').count()
+                        page.locator('#compare').screenshot(path=str(shots/f"compare-{width}.png"))
+                        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                        with page.expect_popup() as dest:
+                            page.locator('.comparison-rows a').first.click()
+                        dest.value.wait_for_selector('details[open][data-country=Brazil] li.matched')
+                        assert '2023' in dest.value.locator('.years strong').inner_text()
+                        dest.value.close()
+                        page.click('[data-group=earlier]')
+                        assert page.locator('.comparison-rows li').count()==3
+                        page.goto(page.locator('#compare-body>.links a').get_attribute('href'))
+                        page.wait_for_selector('[data-group=earlier][aria-pressed=true]')
+                        page.fill('#comparison-find','unknown-nonexistent')
+                        assert page.locator('.comparison-rows li').count()==0
+                        page.select_option('#compare-origin','')
+                        assert page.locator('.comparison-groups b').all_text_contents()==['7','6','4']
+                        assert not page.input_value('#comparison-find')
+                        with page.expect_download() as export:
+                            page.locator('#compare-body>.links button').click()
+                        assert len(export.value.path().read_text(encoding='utf-8-sig').splitlines())==18
                     check_security(page,base,js)
                     ctx.close()
                 assert not errors, errors

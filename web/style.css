@@ -456,3 +456,36 @@ input::placeholder { color:var(--muted); opacity:1; }
 .security table{width:100%}
 .security caption{text-align:left}
 @media(max-width:620px){.security .options{grid-template-columns:minmax(0,1fr)}}
+
+#compare {padding-block:1rem;scroll-margin-top:.75rem}
+#edition-comparison {background:var(--panel);border:1px solid var(--rule);border-radius:.6rem;padding:.2rem 1rem}
+#edition-comparison summary {padding:.8rem 0;color:var(--teal);font-weight:700;cursor:pointer;overflow-wrap:anywhere}
+#edition-comparison>summary {font-size:1.15rem}
+#compare-body {padding-bottom:1rem}
+#compare-body label,#compare-body select {min-width:0;max-width:100%}
+#compare-body .filters label {flex:1 1 10rem}
+#compare-body .filters label:last-child {flex:2 1 15rem}
+#compare-body button {cursor:pointer;width:auto}
+#compare-body button[disabled] {cursor:default;color:var(--muted)}
+.comparison-answer {font-size:1.15rem;font-weight:650;margin:.7rem 0}
+.comparison-warning {color:#ffc98e;margin:.8rem 0 0}
+.comparison-groups {display:grid;grid-template-columns:repeat(3,1fr);gap:.65rem}
+.comparison-groups button {text-align:left;min-width:0}
+.comparison-groups b {display:block;font-size:1.65rem}
+.comparison-groups [aria-pressed=true] {background:#ffbb68;color:var(--paper);font-weight:bold}
+.comparison-groups [aria-pressed=true] span::before {content:"✓ "}
+.comparison-rows {padding:0;list-style:none;margin-block:.25rem}
+.comparison-rows li {padding:.75rem 0;border-top:1px solid var(--rule);overflow-wrap:anywhere}
+.comparison-rows li .meta {display:block}
+.comparison-rows .links {margin-top:.3rem;gap:.5rem 1.25rem}
+#compare-body>.links {margin-top:1rem;justify-content:space-between}
+#compare-body .meta {color:var(--muted)}
+@media(max-width:36rem){
+  .comparison-groups {grid-template-columns:1fr;gap:.15rem}
+  .comparison-groups button {display:flex;align-items:center;justify-content:space-between;padding:.3rem .8rem;min-height:44px}
+  .comparison-groups b {font-size:1.2rem}
+  #edition-comparison {padding-inline:.65rem}
+  #compare-body .filters {gap:.5rem}
+}
+#compare-body h3 {margin:.25rem 0;overflow-wrap:anywhere}
+#compare-body .comparison-groups {margin-top:.5rem}

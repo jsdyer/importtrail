@@ -1,7 +1,7 @@
 # Import Trail
 
 <!-- coolcode:guide -->
-Try Telescopes, Hard drives or Langley. Compare an importer’s cash deposit with written security and see why a single busy month can change both. Open a product and choose a bar to see the importers listed for that origin. Switch years above the chart. Bars count entries, so they cannot show which country supplied the greatest dollar value. New product codes enter automatically when the monthly check finds published importer listings.
+Try Telescopes, Hard drives or Langley. Compare an importer’s cash deposit with written security and see why a single busy month can change both. Open a product and choose a bar to see the importers listed for that origin. Choose Compare importer lists across years to see entries in both years or just one. Each result links to its source row. Bars count entries, so they cannot show which country supplied the greatest dollar value. New product codes enter automatically when the monthly check finds published importer listings.
 <!-- /coolcode:guide -->
 
 [Open Import Trail](https://coolcode.ca/importtrail/) · [Browse reports](https://coolcode.ca/importtrail/records/) · [Green coffee beans](https://coolcode.ca/importtrail/records/hs-090111/)
@@ -11,6 +11,12 @@ Try Telescopes, Hard drives or Langley. Compare an importer’s cash deposit wit
 [Try the CARM calculator](https://coolcode.ca/importtrail/customs-security/). The balances are fictional and stay in the tab. An optional example query accepts steady, rush, small or large. Product values cannot identify a firm’s customs account. The cargo ship favicon also marks the header.
 
 Each monthly refresh runs `python scripts/check_security.py` against the CBSA memorandum. A changed or unavailable PDF raises a warning. Check the memorandum landing page for superseding rules too. After reviewing, update the digest, date, examples and sources in web/customs-security, the tests and any related quiz figures. Build and publish as below.
+
+## Compare two trade years
+
+[See green coffee from Brazil](https://coolcode.ca/importtrail/records/hs-090111/?from=2023&to=2024&origin=Brazil#compare). In the saved 2023 and 2024 workbooks, five of eight earlier entries also appear in the ten later entries. Open either year beside a name to check the source row. Choose a year-only group to inspect differences. Search within a group locally, share the comparison without that private search or export all groups to CSV.
+
+The comparison reads the product JSON on demand. It pairs each occurrence of the exact name, municipality and province or region once within the same published list. A unique similar spelling with the same full location can appear as a review link. It stays separate in the counts. A missing list prevents comparison. Presence on one list alone cannot establish when importing began or ended. Check differences in official wording and gaps in the descriptions before comparing the scope of an HS code.
 
 ## Importer highlights
 
@@ -46,7 +52,7 @@ The scheduled workflow saves validated data and explicitly dispatches the Pages 
 ## Expand or customize
 
 1. Ordinary new product codes need no edit. The collector reads all three workbooks for each of the latest two years, groups listings by code and saves losslessly compressed JSON by year and two-digit chapter in data/chapters/. Inspect one with `xz -dc data/chapters/2024/90.json.xz | python -m json.tool`. Retained years outside the refresh window stay intact. The build derives static pages, per-product JSON downloads, counts, origin charts, search indexes and the child sitemap from those snapshots.
-2. Optionally add a short product label and sector pair in config/products.json. Use six digits as a string to preserve leading zeroes. Other codes use official descriptions and sector defaults from collectors/catalogue.py. Edit config/browse.json to choose homepage cards or add search synonyms. To change the linked findings, edit highlights() in scripts/pages.py. It recalculates the counts and shares from the newest trade year and skips missing groups. Review the wording when changing the examples. Rebuild offline after label changes. A label alone cannot create an importer record.
+2. Comparisons appear automatically for codes with at least two retained years. The comparison menu uses the published origins for the selected editions. Optionally add a short product label and sector pair in config/products.json. Use six digits as a string to preserve leading zeroes. Other codes use official descriptions and sector defaults from collectors/catalogue.py. Edit config/browse.json to choose homepage cards or add search synonyms. To change the linked findings, edit highlights() in scripts/pages.py. It recalculates the counts and shares from the newest trade year and skips missing groups. Review the wording when changing the examples. Rebuild offline after label changes. A label alone cannot create an importer record.
 3. To add cumulative national values, confirm that the current ISED HTML report contains a concentration table, then add the code to config/concentration.json. These four initial reports are a separate selection because the workbooks do not supply the value bands. Run a source refresh and review the edition and totals. If an expected report goes missing, review the configuration before publishing.
 4. Run the commands below, inspect the site and commit changed source, configuration and verified snapshots to main. Alternatively dispatch the refresh workflow for new source data. Check data/status.json, records/ and sitemap.xml on the deployed site.
 

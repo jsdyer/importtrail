@@ -177,6 +177,8 @@ def overview(meta, products, labels, root, directory=False, featured=None):
     findings = highlights(products, root, latest)
     jump = ' · ' + link('#highlights', 'Explore importer highlights ↓') if findings else ''
     browse = f'<p>{link(root+"records/",f"Browse all {count:,} products by sector →")}{jump}</p>'
+    if len(products.get(code,{}).get('years',{})) >= 2:
+        browse += '<p class="compare-example">'+link(root+route(code,year,year)+'#compare','Which green coffee importers appear in both years? →')+'</p>'
     return (hero + section('Explore the catalogue',search+browse,'products')
             + findings
             + section('Start with a shipment','<div class="grid">'+examples+'</div>','featured')
@@ -257,6 +259,12 @@ def profile(code, year, product, labels, meta, root):
 <div class="metric"><b>{origins:,}</b>Origins with published lists</div></div>
 <nav class="years" aria-label="Trade year"><span>Trade year</span>{switch}</nav><p class="links">
 {link('#national','National importer list')} {link('#origin-chart' if origins else '#origins','Compare origins')} {link('#concentration','Import values and shares') if bands else ''}</p></div></section>'''
+    comparison = ''
+    if len(years) >= 2:
+        comparison = f'''<section id="compare" class="wrap" data-code="{code}" data-year="{year}" data-root="{root}" data-product="{escape(name,quote=True)}">
+<details id="edition-comparison"><summary>Compare importer lists across years</summary>
+<div id="compare-body"><p role="status">Loading both lists…</p></div>
+<noscript>Use the trade year links above to view each list.</noscript></details></section>'''
     receipt = meta['years'][year]
     sources = [link(receipt['catalogue'], 'ISED '+year+' data catalogue')]
     sources.extend(link(u, name+' workbook') for name,u in receipt['files'].items())
@@ -275,6 +283,6 @@ def profile(code, year, product, labels, meta, root):
              f'An importer’s address and the product’s country of origin describe different things. '
              f'{link(FAQ,"Read ISED’s methodology")}.</p><p>Trade year {year}. Edition workbooks checked {date_text(receipt.get("checked_at",meta["checked_at"]))}. '
              f'Contains information licensed under the {link(OGL,"Open Government Licence – Canada")}.</p>')
-    return (hero + origin_chart(capture,year,code,name) + concentration_table(bands) + section('National importer list',national_table(capture),'national')
+    return (hero + comparison + origin_chart(capture,year,code,name) + concentration_table(bands) + section('National importer list',national_table(capture),'national')
             + section('Importers by country of origin',origin_lists(capture),'origins') + section('Sources and downloads',notes+source_list,'sources')
             + section('Explore more', '<div class="links">'+' '.join(context)+'</div>'))

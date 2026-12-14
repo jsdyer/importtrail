@@ -60,7 +60,7 @@ def build(root=ROOT):
     with TemporaryDirectory(dir=root) as tmp:
         stage = Path(tmp)/'dist'
         stage.mkdir()
-        for name in ('style.css','app.mjs','model.mjs','favicon.svg'):
+        for name in ('style.css','app.mjs','model.mjs','compare.mjs','compare-panel.mjs','favicon.svg'):
             shutil.copyfile(root/'web'/name,stage/name)
         shutil.copytree(root/'web/customs-security',stage/'customs-security')
         (stage/'customs-security/content.html').unlink()
