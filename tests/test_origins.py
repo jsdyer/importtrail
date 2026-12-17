@@ -1,3 +1,4 @@
+from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 import json
@@ -8,9 +9,40 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'scripts'), str(ROOT/'collectors')]
 import origins
+from origin_pages import verify_publication
 
 
 class OriginTests(unittest.TestCase):
+    def test_mixed_or_modified_origin_files_fail_before_publication(self):
+        with TemporaryDirectory() as d:
+            folder=Path(d)
+            (folder/'origins').mkdir()
+            heading=folder/'origins/0901.json'
+            heading.write_bytes(b'{"090111":{}}\n')
+            info=dict(checked_at='2026-12-17T15:28:13Z',years={'2025':{}})
+            payload=origins.encode(dict(**info,products={'090111':[]},
+                                        files={'0901':sha256(heading.read_bytes()).hexdigest()}))
+            index=folder/'origin-index.json'
+            index.write_bytes(payload)
+            report=dict(**info,product_count=1,index_sha256=sha256(payload).hexdigest())
+            receipt=folder/'origin-status.json'
+            receipt.write_bytes(origins.encode(report))
+            verify_publication(folder)
+            index.write_bytes(payload.rstrip())
+            with self.assertRaisesRegex(ValueError,'index checksum'):
+                verify_publication(folder)
+            index.write_bytes(payload)
+            receipt.write_bytes(origins.encode(dict(report,product_count=2)))
+            with self.assertRaisesRegex(ValueError,'coverage'):
+                verify_publication(folder)
+            receipt.write_bytes(origins.encode(report))
+            heading.write_bytes(b'{}')
+            with self.assertRaisesRegex(ValueError,'checksum failed for 0901'):
+                verify_publication(folder)
+            heading.unlink()
+            with self.assertRaisesRegex(ValueError,'Missing'):
+                verify_publication(folder)
+
     def table(self, digits=6, rows=None):
         cols = origins.HEADER[:6 if digits==2 else 8]
         cols[1] = 'HS'+str(digits)

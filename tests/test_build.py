@@ -52,7 +52,9 @@ class ImportTrailTests(unittest.TestCase):
     def test_origin_publication(self):
         folder=self.dist/'data'
         status=json.loads((folder/'origin-status.json').read_text())
-        index=json.loads((folder/'origin-index.json').read_text())
+        raw_index=(folder/'origin-index.json').read_bytes()
+        self.assertEqual(status['index_sha256'],sha256(raw_index).hexdigest())
+        index=json.loads(raw_index)
         self.assertEqual(len(index['products']),status['product_count'])
         self.assertEqual(index['checked_at'],status['checked_at'])
         self.assertEqual(list(index['years']),list(status['years']))

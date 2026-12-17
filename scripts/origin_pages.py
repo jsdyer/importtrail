@@ -13,6 +13,26 @@ from pages import route, link, date_text
 ALIASES = {'US':'United States', 'VN':'Vietnam', 'CA':'Canadian re-imports'}
 
 
+def verify_publication(directory):
+    """Reopen the staged files and check the receipt through to every heading."""
+    report = json.loads((directory/'origin-status.json').read_bytes())
+    raw = (directory/'origin-index.json').read_bytes()
+    if report.get('index_sha256') != sha256(raw).hexdigest():
+        raise ValueError('Origin index checksum failed')
+    index = json.loads(raw)
+    if (index['checked_at'] != report['checked_at']
+            or index['years'].keys() != report['years'].keys()
+            or len(index['products']) != report['product_count']
+            or index['files'].keys() != {code[:4] for code in index['products']}):
+        raise ValueError('Origin index coverage disagrees with receipt')
+    staged = {path.stem:path for path in (directory/'origins').glob('*.json')}
+    if staged.keys() != index['files'].keys():
+        raise ValueError('Missing or unexpected origin files')
+    for heading, path in staged.items():
+        if sha256(path.read_bytes()).hexdigest() != index['files'][heading]:
+            raise ValueError('Origin file checksum failed for '+heading)
+
+
 def publish(root, directory, products, labels, aliases):
     config = origins.settings(root)
     folder = root/'data/origins'
@@ -54,10 +74,13 @@ def publish(root, directory, products, labels, aliases):
         payload = origins.encode(group)
         (directory/'origins'/f'{heading}.json').write_bytes(payload)
         index['files'][heading] = sha256(payload).hexdigest()
+    payload = origins.encode(index)
     report.update(product_count=len(index['products']), classification='HS2022',
+                  index_sha256=sha256(payload).hexdigest(),
                   observation_count=sum(v['pairs'] for v in report['years'].values()))
-    (directory/'origin-index.json').write_bytes(origins.encode(index))
+    (directory/'origin-index.json').write_bytes(payload)
     (directory/'origin-status.json').write_bytes(origins.encode(report))
+    verify_publication(directory)
     return groups,index
 
 
