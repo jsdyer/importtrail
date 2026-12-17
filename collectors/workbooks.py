@@ -69,9 +69,12 @@ def rows(path):
     path = Path(path)
     if path.suffix.lower() == '.csv':
         with path.open(encoding='utf-8-sig', newline='') as source:
-            yield from csv.reader(source)
+            yield from csv.reader(source, strict=True)
         return
     with ZipFile(path) as archive:
+        sheets = [s for s in archive.namelist() if s.startswith('xl/worksheets/sheet') and s.endswith(('.xml','.bin'))]
+        if len(sheets)!=1:
+            raise ValueError('Expected one importer worksheet')
         if 'xl/worksheets/sheet1.bin' in archive.namelist():
             with archive.open('xl/worksheets/sheet1.bin') as sheet:
                 yield from binary_rows(sheet)
@@ -80,6 +83,9 @@ def rows(path):
     with path.open('rb') as stream:
         book = load_workbook(stream, read_only=True, data_only=True)
         try:
-            yield from book.worksheets[0].values
+            sheet = book.worksheets[0]
+            # Do not let an incorrect saved used range hide trailing rows.
+            sheet.reset_dimensions()
+            yield from sheet.values
         finally:
             book.close()

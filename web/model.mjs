@@ -14,8 +14,8 @@ export function matchesProduct(fields, query) {
 // Only search within one field group. Joining a city to an unrelated origin would
 // imply a trading relationship the national list cannot establish.
 export function prepareCards(rows) {
-  return rows.map(([code,name,sector,year,national,origins,keywords]) => ({
-    code,name,sector,year,national,origins,
+  return rows.map(([code,name,sector,year,national,origins,keywords,countries={}]) => ({
+    code,name,sector,year,national,origins,countries,
     text: normalize([code,name,sector,year,keywords].join(" ")),
     title: normalize(name)
   }));
@@ -23,7 +23,7 @@ export function prepareCards(rows) {
 export function prepareNames(rows) {
   return Object.entries(rows).map(([name,refs]) => [normalize(name),name,refs]);
 }
-export function search(cards,names,query,sector) {
+export function search(cards,names,query,sector,country="") {
   let term = normalize(query).trim();
   if (/^hs\s*\d/i.test(term)) term=term.slice(2).trim();
   if (/^\d{4}[. -]\d{2}$/.test(term)) term=term.replace(/[. -]/,"");
@@ -33,6 +33,7 @@ export function search(cards,names,query,sector) {
   const byCode=new Map();
   for(const card of cards) {
     if(sector && card.sector!==sector) continue;
+    if(country && !Object.hasOwn(card.countries,country))continue;
     byCode.set(card.code,card);
     if(has(card.text)){
       const rank=card.code===term||card.title===term?0:card.code.startsWith(term)||has(card.title)?1:2;
@@ -42,7 +43,9 @@ export function search(cards,names,query,sector) {
   if(term) for(const [text,name,refs] of names) {
     if(!has(text)) continue;
     for(const ref of refs) {
-      const origin=Array.isArray(ref),code=origin?ref[0]:ref;
+      const origin=Array.isArray(ref),code=origin?ref[0]:(ref.code??ref);
+      // Never infer that a firm's product was sourced from every listed country.
+      if(country&&(origin?country!==name:!ref.origins?.includes(country)))continue;
       if(!byCode.has(code)) continue;
       const rank=text===term?3:4;
       if(matches.has(code)&&matches.get(code).rank<=rank) continue;

@@ -3,6 +3,7 @@ from collections import defaultdict
 import json
 import lzma
 import re
+from validation import verify
 
 # This general merchandise directory leaves out explosives, arms, and military goods.
 EXCLUDED = ('36', '93', '8710', '890610', '901310', '2844')
@@ -52,7 +53,10 @@ def expand(root, meta, custom):
         directory = root/'data/chapters'/year
         if not directory.is_dir():
             raise ValueError(f'Missing source snapshot for {year}')
-        for code,row in unpack(directory):
+        rows=dict(unpack(directory))
+        if 'reconciliation' in meta['years'][year]:
+            verify(rows,meta['years'][year]['reconciliation'])
+        for code,row in rows.items():
             products.setdefault(code,{'years':{}})['years'][year] = row
     labels = {}
     for code, item in list(products.items()):

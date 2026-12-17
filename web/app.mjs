@@ -10,90 +10,155 @@ const el=(tag,text,cls)=>{
 const catalog=$("catalog-filter");
 if(catalog){
   const root=catalog.dataset.root;
-  const q=catalog.elements.q, sector=catalog.elements.sector;
+  const {q,sector,year,origin}=catalog.elements;
   const status=$("search-status"),list=$("matches"),more=$("more");
-  let cards=[],names=[],loading,ready=false,failed=false,results=[],shown=0;
   const url=new URL(location.href);
   q.value=url.searchParams.get("q")||"";
   const group=url.searchParams.get("sector");
   if([...sector.options].some(o=>o.value===group))sector.value=group;
-
+  const latest=year.value;
+  const requested=url.searchParams.get("year");
+  if(requested){
+    if(![...year.options].some(o=>o.value===requested))year.add(new Option(requested+" (unavailable)",requested));
+    year.value=requested;
+  }
+  let cards=[],names=[],ready=false,failed=false,loading=false,results=[],shown=0,token=0;
+  let selection=url.searchParams.get("origin")||"";
   async function load(file){
-    if(file==="names" && "DecompressionStream" in window){
+    const name=root+"data/"+file+"-"+year.value+".json";
+    if("DecompressionStream" in window){
       try{
-        const packed=await fetch(root+"data/names.json.gz");
+        const packed=await fetch(name+".gz");
         if(packed.ok)return await new Response(packed.body.pipeThrough(new DecompressionStream("gzip"))).json();
       }catch{ /* Some servers decode gzip on delivery. The plain index works there too. */ }
     }
-    const response=await fetch(root+"data/"+file+".json");
+    const response=await fetch(name);
     if(!response.ok)throw Error("Index unavailable");
     return response.json();
   }
   function showMore(){
     const batch=results.slice(shown,shown+24);
-    for(const {card,reason,origin} of batch){
+    for(const {card,reason,origin:isOrigin} of batch){
       const a=document.createElement("a");
       a.className="product";a.dataset.code=card.code;
       const target=new URL(root+"records/hs-"+card.code+"/",location.href);
-      if(reason){
-        target.searchParams.set(origin?"origin":"firm",reason);
-        target.hash=origin?"origins":"matching-firm";
+      target.searchParams.set("year",card.year);
+      const country=origin.value||(isOrigin?reason:"");
+      if(country){
+        target.searchParams.set("origin",country);
+        target.hash="origins";
+      }
+      if(reason&&!isOrigin){
+        target.searchParams.set("firm",reason);
+        target.hash="matching-firm";
       }
       a.href=target;
-      a.append(el("span","HS "+card.code+" · "+card.year,"code"),el("b",card.name),
-        el("span",card.national.toLocaleString()+" national entries · "+card.origins+" published origins","meta"));
-      if(reason)a.append(el("span",(origin?"Origin · ":"Listed address · ")+reason,"reason"));
+      a.append(el("span","HS "+card.code+" · "+card.year,"code"),el("b",card.name));
+      if(country){
+        const count=card.countries[country];
+        a.append(el("span",country+" · "+count.toLocaleString()+(count===1?" listed entry":" listed entries"),"origin-count"));
+      }else{
+        const count=card.national;
+        a.append(el("span",(count?count.toLocaleString()+(count===1?" national entry":" national entries"):"No national list")+" · "+card.origins+(card.origins===1?" origin":" origins"),"meta"));
+      }
+      if(reason&&!isOrigin)a.append(el("span","Listed entry · "+reason,"reason"));
       list.append(a);
     }
     shown+=batch.length;
     more.hidden=shown>=results.length;
     more.textContent="Show more products ("+shown.toLocaleString()+" of "+results.length.toLocaleString()+")";
   }
-  function render(){
-    const term=q.value.trim(), active=Boolean(term||sector.value);
-    for(const id of ["featured","directory"])if($(id))$(id).hidden=active;
-    list.replaceChildren();shown=0;more.hidden=true;
-    if(!active){status.textContent="";return;}
-    if(term&&!ready&&!loading&&!failed){
-      loading=load("names").then(data=>{names=prepareNames(data);ready=true;})
-        .catch(()=>{failed=true;}).finally(()=>{loading=null;render();});
+  function clearResults(active){
+    for(const id of ["featured","directory","highlights","suggestions","browse"]){
+      if($(id))$(id).hidden=active;
     }
-    results=search(cards,names,term,sector.value);
+    list.replaceChildren();shown=0;more.hidden=true;
+  }
+  function render(){
+    if(!cards.length)return;
+    const term=q.value.trim(), active=Boolean(term||sector.value||origin.value||year.value!==latest);
+    clearResults(active);
+    $("suggestions").hidden=Boolean(term||origin.value);
+    if(!active){status.textContent="";return;}
+    if(term&&!/^(?:hs\s*)?\d{4}[. -]?\d{2}$/i.test(term)&&!ready&&!loading&&!failed){
+      const run=token;
+      loading=true;
+      load("names").then(data=>{
+        if(run===token){names=prepareNames(data);ready=true;}
+      }).catch(()=>{if(run===token)failed=true;}).finally(()=>{
+        if(run===token){loading=false;render();}
+      });
+    }
+    results=search(cards,names,term,sector.value,origin.value);
     const count=results.length;
-    status.textContent=count?count.toLocaleString()+(count===1?" matching product.":" matching products."):
-      loading?"Checking listings…":"No matches here. Try a shorter term, a customs code or another sector.";
+    status.textContent=count?count.toLocaleString()+(count===1?" matching product":" matching products")+" · "+year.value+
+       (origin.value?" · "+origin.value:""):
+      loading?"Checking listings…":"No matches here. Try another year, origin or shorter search.";
     if(term&&loading&&count)status.textContent+=" Checking company and origin lists…";
     if(term&&failed)status.textContent+=" Company, city and origin search could not load. Reload to retry.";
     showMore();
   }
-  function filter(){
+  function setURL(){
     const next=new URL(location.href);
-    for(const input of [q,sector]){
-      if(input.value.trim())next.searchParams.set(input.name,input.value.trim());
+    for(const input of [q,sector,origin,year]){
+      if(input.value.trim()&&(input!==year||q.value.trim()||sector.value||origin.value||year.value!==latest))next.searchParams.set(input.name,input.value.trim());
       else next.searchParams.delete(input.name);
     }
     history.replaceState(null,"",next);
-    render();
+  }
+  async function edition(country){
+    const run=++token;
+    ready=failed=loading=false;
+    cards=[];names=[];
+    clearResults(true);
+    origin.disabled=true;
+    status.textContent="Loading the "+year.value+" lists…";
+    try{
+      if(!/^\d{4}$/.test(year.value)||year.selectedOptions[0].textContent!==year.value)throw Error();
+      const data=await load("catalog");
+      if(run!==token)return;
+      cards=prepareCards(data);
+      if(!cards.length||cards.some(c=>c.year!==year.value))throw Error();
+      const places=[...new Set(cards.flatMap(c=>Object.keys(c.countries)))].sort((a,b)=>a.localeCompare(b));
+      origin.replaceChildren(new Option("All origins",""),...places.map(place=>new Option(place,place)));
+      if(country&&!places.includes(country))origin.add(new Option(country+" (unavailable)",country));
+      origin.value=country;
+      origin.disabled=false;
+      render();
+    }catch{
+      if(run===token){
+        cards=[];
+        clearResults(false);
+        $("suggestions").hidden=true;
+        status.textContent="That edition is unavailable. Choose another year or clear filters.";
+      }
+    }finally{catalog.hidden=false;}
   }
   more.onclick=()=>{
     const start=shown;showMore();
     list.children[start]?.focus();
   };
-  catalog.oninput=filter;
+  const filter=()=>{setURL();render();};
+  q.oninput=sector.onchange=origin.onchange=filter;
+  year.onchange=()=>{setURL();edition(origin.value);};
   catalog.onsubmit=e=>{e.preventDefault();filter();};
-  catalog.querySelector("button").onclick=()=>{q.value="";sector.value="";filter();q.focus();};
+  catalog.querySelector("button").onclick=()=>{
+    q.value="";sector.value="";origin.value="";
+    const reload=year.value!==latest||!cards.length;
+    year.value=latest;setURL();
+    if(reload)edition("");else render();
+    q.focus();
+  };
   $("suggestions").querySelectorAll("button").forEach(button=>button.onclick=()=>{
-    q.value=button.textContent;sector.value="";filter();q.focus({preventScroll:true});catalog.scrollIntoView();
+    q.value=button.dataset.product||button.textContent;
+    sector.value="";origin.value=button.dataset.source||"";
+    filter();q.focus({preventScroll:true});catalog.scrollIntoView({block:"nearest"});
   });
-  load("catalog").then(rows=>{
-    cards=prepareCards(rows);
-    catalog.hidden=false;$("suggestions").hidden=false;
-    render();
-  }).catch(()=>{status.textContent="Search could not load. Browse the product directory by sector below.";});
+  edition(selection);
 }
 
 function revealOrigin(){
-  if(!location.hash.startsWith("#origin-"))return;
+  if(wrongYear||!location.hash.startsWith("#origin-"))return;
   const detail=$(location.hash.slice(1));
   if(!detail?.matches("details.origin"))return;
   detail.open=true;
@@ -111,15 +176,74 @@ if (earlier) {
   location.replace(target);
 }
 const origin=query.get("origin");
-if(origin&&(!location.hash||location.hash==="#origins")){
-  const detail=[...document.querySelectorAll(".origin")].find(item=>item.dataset.country===origin);
-  if(detail)history.replaceState(null,"","#"+detail.id);
+const picker=$("list-picker");
+const wrongYear=picker&&edition&&edition!==picker.dataset.year&&!earlier;
+function notice(text){
+  const msg=el("p",text,"wrap notice");
+  msg.setAttribute("role","status");
+  document.querySelector(".hero").before(msg);
+}
+if(wrongYear){
+  notice("The requested year is unavailable for HS "+picker.dataset.code+". This report covers "+picker.dataset.year+".");
+}else if(picker&&!earlier){
+  const items=[...document.querySelectorAll("details.origin")];
+  const menu=$("list-choice"),open=$("read-list"),compare=$("compare-list");
+  const year=picker.dataset.year;
+  const countryLink=(name,part)=>{
+    const url=new URL(location.pathname,location.href);
+    url.searchParams.set("year",year);
+    if(name)url.searchParams.set("origin",name);
+    url.hash=part;
+    return url;
+  };
+  const found=items.find(item=>item.dataset.country===origin);
+  menu.add(new Option("National · "+$("national").querySelectorAll("tbody tr").length+" entries",""));
+  for(const item of items){
+    const name=item.dataset.country;
+    menu.add(new Option(item.querySelector("summary").textContent,name));
+    const tools=el("div","","detail-actions");
+    const share=el("a","Link to "+name+" · "+year);
+    share.href=countryLink(name,"origins");
+    tools.append(share);
+    if($("compare")){
+      const a=el("a","Compare years →");
+      a.href=countryLink(name,"compare");
+      tools.append(a);
+    }
+    item.querySelector("summary").after(tools);
+  }
+  if(found)menu.value=origin;
+  if(origin&&!found&&location.hash!=="#compare"){
+    notice("No published "+origin+" list for this product in "+year+". Choose another origin below.");
+  }
+  const sync=()=>{
+    const selected=items.find(item=>item.dataset.country===menu.value);
+    open.href=countryLink(menu.value,selected?.id||"national");
+    compare.hidden=!$("compare");
+    compare.href=countryLink(menu.value,"compare");
+    for(const link of document.querySelectorAll(".years a")){
+      const url=new URL(link.href);
+      url.searchParams.set("year",link.textContent);
+      if(menu.value)url.searchParams.set("origin",menu.value);
+      else url.searchParams.delete("origin");
+      if(menu.value)url.hash="origins";
+      else url.hash="";
+      if(query.get("firm")){
+        url.searchParams.set("firm",query.get("firm"));
+        url.hash="matching-firm";
+      }
+      link.href=url.href;
+    }
+  };
+  menu.onchange=sync;sync();picker.hidden=false;
+  if(found&&(!location.hash||location.hash==="#origins"||/^#origin-\d+$/.test(location.hash)))
+    history.replaceState(null,"","#"+found.id);
 }
 window.addEventListener("hashchange",revealOrigin);
 revealOrigin();
 
 const firm=query.get("firm");
-if(firm&&$("national")){
+if(firm&&$("national")&&!wrongYear&&!earlier){
   const identity=(company,address)=>address==="Location not supplied"?company:company+", "+address;
   const isFirm=li=>identity(li.firstChild.textContent,li.lastChild.textContent)===firm;
   const national=[...document.querySelectorAll("#national tbody tr")].find(row=>
@@ -130,7 +254,10 @@ if(firm&&$("national")){
     const box=el("section","","section");
     box.id="matching-firm";
     const wrap=el("div","","wrap"),links=el("div","","links");
-    wrap.append(el("h2","Where this entry appears"),el("p",firm));
+    wrap.append(el("h2","Where this entry appears · "+picker.dataset.year),el("p",firm));
+    if(origin&&!origins.some(item=>item.dataset.country===origin)){
+      wrap.append(el("p","The entry is absent from the requested origin list. Its published lists are shown below."));
+    }
     if(national){
       national.classList.add("matched");
       const a=el("a","National list");a.href="#national";
@@ -144,7 +271,7 @@ if(firm&&$("national")){
     }
     wrap.append(links);box.append(wrap);document.querySelector(".hero").after(box);
     if(location.hash==="#matching-firm")box.scrollIntoView();
-  }
+  }else notice("That exact entry is unavailable in this year's lists. Check the name, address and trade year.");
 }
 const nameSearch = document.querySelector("#firms-filter");
 if (nameSearch) {
@@ -184,7 +311,7 @@ if($("compare")&&!earlier){
 }
 
 // Each link carries the published row fields. Never point to a different row if a list is reordered.
-if(!earlier&&location.hash.startsWith("#entry=")&&$("national")){
+if(!earlier&&!wrongYear&&location.hash.startsWith("#entry=")&&$("national")){
   let firm;
   try {firm=JSON.parse(decodeURIComponent(location.hash.slice(7)));} catch {firm=null;}
   const group=origin?[...document.querySelectorAll("details.origin")].find(item=>item.dataset.country===origin):$("national");

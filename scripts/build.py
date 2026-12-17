@@ -71,8 +71,20 @@ def build(root=ROOT):
             (stage/'data'/f'{filename}.json').write_text(embedded(value)+'\n',encoding='utf-8')
         (stage/'data/names.json.gz').write_bytes(gzip.compress((stage/'data/names.json').read_bytes(),mtime=0))
         del cards,names
+        per_year={}
+        for year in sorted(meta['years']):
+            cards,names = search_indexes(products,labels,browse['aliases'],year)
+            per_year[year]=len(cards)
+            catalog=(embedded(cards)+'\n').encode()
+            (stage/'data'/f'catalog-{year}.json').write_bytes(catalog)
+            (stage/'data'/f'catalog-{year}.json.gz').write_bytes(gzip.compress(catalog,mtime=0))
+            payload=(embedded(names)+'\n').encode()
+            (stage/'data'/f'names-{year}.json').write_bytes(payload)
+            (stage/'data'/f'names-{year}.json.gz').write_bytes(gzip.compress(payload,compresslevel=5,mtime=0))
+            del cards,names,payload
         status = {'checked_at':meta['checked_at'], 'latest_year':int(latest), 'product_count':len(products),
                   'trade_years':[int(y) for y in sorted(meta['years'])],
+                  'products_by_year':per_year, 'list_counts':{y:v['reconciliation']['counts'] for y,v in meta['years'].items()},
                   'product_year_count':sum(len(p['years']) for p in products.values())}
         (stage/'data/status.json').write_text(json.dumps(status,indent=2)+'\n',encoding='utf-8')
         urls = []
@@ -122,7 +134,7 @@ def build(root=ROOT):
                 desc = (f'ISED’s {year} report for {name.lower()} (HS {code}) contains {len(capture["national"])} published national '
                         f'entries and lists for {len(capture["origins"])} origins. Browse companies and business locations.')
                 write(path, f'{name} importers in Canada, {year} (HS {code}) · Import Trail', desc,
-                      profile(code,year,product,labels,meta,'../'*path.count('/')))
+                      profile(code,year,product,labels,meta,'../'*path.count('/'),browse.get('exports',{}).get(year,{})))
         sitemap = ElementTree.Element('urlset',xmlns='http://www.sitemaps.org/schemas/sitemap/0.9')
         for url in urls:
             ElementTree.SubElement(ElementTree.SubElement(sitemap,'url'),'loc').text=url

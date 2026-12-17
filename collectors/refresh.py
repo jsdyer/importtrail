@@ -14,6 +14,7 @@ import re
 import shutil
 from workbooks import rows
 from catalogue import eligible, pack, unpack
+from validation import verify, receipt, check_coverage
 
 ROOT = Path(__file__).resolve().parents[1]
 SEARCH = 'https://open.canada.ca/data/api/3/action/package_search?'
@@ -73,14 +74,18 @@ def packages(path):
 def selected(path, wanted, required):
     source = iter(rows(path))
     headings = [str(s).strip() for s in next(source)]
-    if not set(required).issubset(headings):
+    if len(headings)!=len(set(headings)) or not set(['HS6-SH6', *required]).issubset(headings):
         raise ValueError(f'Unexpected columns in {path.name}: {headings}')
     positions = [headings.index(h) for h in required]
     id_col = headings.index('HS6-SH6')
     for row in source:
-        if not row or len(row) <= id_col:
+        if not row or all(cell is None or not str(cell).strip() for cell in row):
             continue
+        if len(row)!=len(headings):
+            raise ValueError('Unexpected row width in '+path.name)
         value = row[id_col]
+        if isinstance(value,float) and not value.is_integer():
+            raise ValueError('Fractional HS6 in '+path.name)
         code = str(int(value)).zfill(6) if isinstance(value, (int,float)) else str(value or '').strip().zfill(6)
         if not re.fullmatch(r'[0-9]{6}',code) or code=='000000':
             if any(str(c or '').strip() for c in row):
@@ -90,8 +95,16 @@ def selected(path, wanted, required):
             yield code, [str(row[i] or '').strip() if i < len(row) else '' for i in positions]
 
 
-def extract(paths, year, products=None):
-    labels = dict((code, cols[0]) for code, cols in selected(paths[FILES[0]], products, ['DESCRIPTION_ENG']))
+def extract(paths, year, products=None, audit=None):
+    counts={key:dict(rows=0,repeated=0,excluded=0) for key in ('labels','national','origins')}
+    labels = {}
+    for code,cols in selected(paths[FILES[0]],products,['DESCRIPTION_ENG']):
+        if code in labels:
+            raise ValueError('Repeated HS6 description for '+code)
+        labels[code]=cols[0]
+        counts['labels']['rows']+=1
+        if not eligible(code,cols[0]):
+            counts['labels']['excluded']+=1
     nationwide = defaultdict(set)
     by_origin = defaultdict(lambda: defaultdict(set))
     fields = ['COMPANY-ENTREPRISE', 'CITY-VILLE', 'PROVINCE_ENG', 'DATA_YEAR-ANNÉE_DES_DONNÉES']
@@ -99,15 +112,20 @@ def extract(paths, year, products=None):
         columns = fields if idx == 1 else [*fields, 'COUNTRY']
         for code, values in selected(paths[FILES[idx]], products, columns):
             name,city,region,trade_year = values[:4]
-            if not name or int(float(trade_year)) != int(year):
+            if not name or not re.fullmatch(re.escape(year)+r"(?:\.0+)?",trade_year):
                 raise ValueError('Missing name or inconsistent trade year')
             identity = (name, city, region)
-            if idx == 1:
-                nationwide[code].add(identity)
-            elif values[4]:
-                by_origin[code][values[4]].add(identity)
-            else:
+            if idx == 2 and not values[4]:
                 raise ValueError('Missing origin in product-and-country table')
+            counter=counts['national' if idx==1 else 'origins']
+            counter['rows']+=1
+            if not eligible(code,labels.get(code) or (products or {}).get(code,[''])[0]):
+                counter['excluded']+=1
+                continue
+            group=nationwide[code] if idx==1 else by_origin[code][values[4]]
+            if identity in group:
+                counter['repeated']+=1
+            group.add(identity)
     if not (labels.keys() & nationwide.keys()) or not by_origin:
         raise ValueError('Source has no matching importer evidence')
     result = {}
@@ -121,6 +139,8 @@ def extract(paths, year, products=None):
         indexes = {firm:i for i,firm in enumerate(people)}
         result[code] = {'description':description, 'description_source':'ISED' if code in labels else 'Import Trail', 'firms':people, 'national':sorted(indexes[f] for f in national),
                         'origins':{country:sorted(indexes[f] for f in entries) for country, entries in sorted(origins.items())}}
+    if audit is not None:
+        audit.update(receipt(result,counts))
     return result
 
 
@@ -157,6 +177,8 @@ def refresh(cache=None):
         dest = ROOT/'data'
         stamp = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
         meta = read_json(dest/'editions.json') if (dest/'editions.json').exists() else {'years':{}}
+        if current < max(meta['years'],default=''):
+            raise ValueError('Catalogue predates the latest retained edition')
         revised = {}
         for year, receipt in releases.items():
             paths = {}
@@ -168,8 +190,12 @@ def refresh(cache=None):
                 else:
                     download(url,path)
                 paths[name] = path
-            result = extract(paths, year)
+            audit={}
+            result = extract(paths, year, audit=audit)
             previous = dict(unpack(dest/'chapters'/year))
+            if year in meta['years']:
+                verify(previous,meta['years'][year]['reconciliation'])
+                check_coverage(previous,result)
             if len(result) < 1000 or (previous and len(result) < len(previous)*.8):
                 raise ValueError('Unexpected loss of product coverage')
             if year == current and set(featured) - result.keys():
@@ -178,7 +204,7 @@ def refresh(cache=None):
                 if code in result and 'concentration' in row and (year!=current or code not in featured):
                     result[code]['concentration'] = row['concentration']
             revised[year] = result
-            meta['years'][year] = {**receipt, 'checked_at':stamp, 'sha256':{name:hashlib.sha256(p.read_bytes()).hexdigest() for name,p in paths.items()}}
+            meta['years'][year] = {**receipt, 'checked_at':stamp, 'reconciliation':audit, 'sha256':{name:hashlib.sha256(p.read_bytes()).hexdigest() for name,p in paths.items()}}
         def collect(code):
             path = folder/(code+'.html')
             download(REPORT+code,path)
@@ -190,6 +216,7 @@ def refresh(cache=None):
         # The workflow publishes only after every source, test and offline build succeeds.
         for year, records in revised.items():
             pack(folder/'verified'/year,records)
+            verify(dict(unpack(folder/'verified'/year)),meta['years'][year]['reconciliation'])
         save(folder/'verified-meta.json',meta)
         (dest/'chapters').mkdir(parents=True,exist_ok=True)
         for year in revised:

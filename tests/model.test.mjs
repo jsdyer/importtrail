@@ -25,3 +25,14 @@ test("rank names before company matches and accept dotted customs codes",()=>{
   assert.equal(search(cards,names,"Brazil Quebec","").length,0);
   assert.equal(search(cards,names,"Brazil","Computers").length,0);
 });
+
+test("business must appear in the requested product and origin together",()=>{
+  const cards=prepareCards([["090111","Green coffee","Food","2024",2,2,"",{"Brazil":1,"Colombia":1}]]);
+  const names=prepareNames({"Example Inc, Québec":[{code:"090111",origins:["Colombia"]}],
+    "Roaster Inc, Dartmouth":[{code:"090111",origins:["Brazil"]}],"Brazil":[["090111"]]});
+  const chosen=q=>search(cards,names,q,"","Brazil");
+  assert.equal(chosen("quebec").length,0);
+  assert.equal(chosen("Dartmouth")[0].reason,"Roaster Inc, Dartmouth");
+  assert.equal(chosen("coffee")[0].card.countries.Brazil,1);
+  assert.equal(search(cards,names,"090111","","constructor").length,0);
+});

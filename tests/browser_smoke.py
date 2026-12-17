@@ -145,6 +145,28 @@ def main():
                         with page.expect_download() as export:
                             page.locator('#compare-body>.links button').click()
                         assert len(export.value.path().read_text(encoding='utf-8-sig').splitlines())==18
+                        page.goto(base+'?q=090111&year=2023&origin=Brazil')
+                        older=page.locator('#matches [data-code="090111"]')
+                        older.wait_for()
+                        assert 'Brazil · 8 listed entries' in older.inner_text()
+                        page.select_option('#catalog-filter select[name=year]','2024')
+                        older.get_by_text('Brazil · 10 listed entries').wait_for()
+                        older.click()
+                        page.wait_for_selector('details.origin[data-country=Brazil][open]')
+                        assert page.input_value('#list-choice')=='Brazil'
+                        assert page.locator('.trade-tools a').first.get_attribute('href')=='https://coolcode.ca/dutycheck/?q=090111'
+                        page.click('#compare-list')
+                        page.wait_for_selector('.comparison-rows li')
+                        assert page.input_value('#compare-origin')=='Brazil'
+                        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                        page.goto(base+'?q=090111&year=1995')
+                        page.locator('#search-status').get_by_text('That edition is unavailable',exact=False).wait_for()
+                        assert page.locator('#matches a').count()==0
+                        page.goto(base+'?q=090111&year=2024&origin=Unknown')
+                        page.locator('#search-status').get_by_text('No matches',exact=False).wait_for()
+                        assert page.locator('#matches a').count()==0
+                        page.goto(base+'records/hs-030632/?year=2024')
+                        assert page.locator('.trade-tools a').last.get_attribute('href').endswith('product=lobster&province=NS&mode=ytd&month=202412')
                     check_security(page,base,js)
                     ctx.close()
                 assert not errors, errors
