@@ -23,7 +23,21 @@ export function prepareCards(rows) {
 export function prepareNames(rows) {
   return Object.entries(rows).map(([name,refs]) => [normalize(name),name,refs]);
 }
-export function search(cards,names,query,sector,country="") {
+export function prepareValues(data,year,expected) {
+  if(data.year!==year||data.rows.length!==expected)throw Error("Incomplete value search");
+  const seen=new Set();
+  return data.rows.map(([code,name,sector,keywords,ids])=>{
+    if(!/^\d{6}$/.test(code)||seen.has(code)||!ids.length)throw Error("Invalid trade product");
+    seen.add(code);
+    const countries=Object.fromEntries(ids.map(id=>{
+      if(!Object.hasOwn(data.countries,id))throw Error("Unknown trade origin");
+      return [data.countries[id],id];
+    }));
+    return {code,name,sector,year,countries,valueOnly:true,
+      title:normalize(name),text:normalize([code,name,sector,year,keywords].join(" "))};
+  });
+}
+export function search(cards,names,query,sector,country="",values=[]) {
   let term = normalize(query).trim();
   if (/^hs\s*\d/i.test(term)) term=term.slice(2).trim();
   if (/^\d{4}[. -]\d{2}$/.test(term)) term=term.replace(/[. -]/,"");
@@ -51,6 +65,17 @@ export function search(cards,names,query,sector,country="") {
       if(matches.has(code)&&matches.get(code).rank<=rank) continue;
       matches.set(code,{card:byCode.get(code),rank,reason:name,origin});
     }
+  }
+  // Keep importer results primary. Never use a value observation as evidence
+  // of company membership in a product or country list.
+  for(const card of values){
+    if(matches.has(card.code) || (sector && card.sector!==sector))continue;
+    if(country && !Object.hasOwn(card.countries,country))continue;
+    if(!has(card.text))continue;
+    const rank=card.code===term||card.title===term?0:card.code.startsWith(term)||has(card.title)?1:2;
+    // A match on Statistics Canada's description can still have an ISED
+    // report under a different title. Keep that route when it is available.
+    matches.set(card.code,{card:byCode.get(card.code)??card,rank});
   }
   return [...matches.values()].sort((a,b)=>a.rank-b.rank||a.card.name.localeCompare(b.card.name));
 }

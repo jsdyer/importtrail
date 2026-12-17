@@ -1,4 +1,5 @@
-import { matches, prepareCards, prepareNames, search } from "./model.mjs";
+import { matches, prepareCards, prepareNames, prepareValues, search } from "./model.mjs";
+import { handoff } from "./origin-share/model.mjs";
 
 const $=id=>document.getElementById(id);
 const el=(tag,text,cls)=>{
@@ -22,7 +23,7 @@ if(catalog){
     if(![...year.options].some(o=>o.value===requested))year.add(new Option(requested+" (unavailable)",requested));
     year.value=requested;
   }
-  let cards=[],names=[],ready=false,failed=false,loading=false,results=[],shown=0,token=0;
+  let cards=[],values=[],valueError=false,names=[],ready=false,failed=false,loading=false,results=[],shown=0,token=0;
   let selection=url.searchParams.get("origin")||"";
   async function load(file){
     const name=root+"data/"+file+"-"+year.value+".json";
@@ -41,6 +42,19 @@ if(catalog){
     for(const {card,reason,origin:isOrigin} of batch){
       const a=document.createElement("a");
       a.className="product";a.dataset.code=card.code;
+      if(card.valueOnly){
+        const target=new URL(root+"origin-share/",location.href);
+        target.searchParams.set("code",card.code);
+        target.searchParams.set("year",card.year);
+        if(origin.value)target.searchParams.set("origin",card.countries[origin.value]);
+        a.href=target;
+        a.classList.add("values-only");
+        a.append(el("span","HS "+card.code+" · "+card.year,"code"),el("b",card.name),
+          el("span",(origin.value?origin.value+" · ":"")+"Import values only →","origin-count"),
+          el("span","Statistics Canada · No matching company list in this search.","meta"));
+        list.append(a);
+        continue;
+      }
       const target=new URL(root+"records/hs-"+card.code+"/",location.href);
       target.searchParams.set("year",card.year);
       const country=origin.value||(isOrigin?reason:"");
@@ -75,12 +89,12 @@ if(catalog){
     list.replaceChildren();shown=0;more.hidden=true;
   }
   function render(){
-    if(!cards.length)return;
+    if(!cards.length&&!values.length)return;
     const term=q.value.trim(), active=Boolean(term||sector.value||origin.value||year.value!==latest);
     clearResults(active);
     $("suggestions").hidden=Boolean(term||origin.value);
-    if(!active){status.textContent="";return;}
-    if(term&&!/^(?:hs\s*)?\d{4}[. -]?\d{2}$/i.test(term)&&!ready&&!loading&&!failed){
+    if(!active){status.textContent=valueError?"The value search could not load. Reload to retry.":"";return;}
+    if(cards.length&&term&&!/^(?:hs\s*)?\d{4}[. -]?\d{2}$/i.test(term)&&!ready&&!loading&&!failed){
       const run=token;
       loading=true;
       load("names").then(data=>{
@@ -89,11 +103,20 @@ if(catalog){
         if(run===token){loading=false;render();}
       });
     }
-    results=search(cards,names,term,sector.value,origin.value);
+    results=search(cards,names,term,sector.value,origin.value,values);
     const count=results.length;
     status.textContent=count?count.toLocaleString()+(count===1?" matching product":" matching products")+" · "+year.value+
        (origin.value?" · "+origin.value:""):
       loading?"Checking listings…":"No matches here. Try another year, origin or shorter search.";
+    if(!cards.length)status.textContent+=" Statistics Canada values only. No importer directory for this year.";
+    else if(count&&results.some(r=>r.card.valueOnly)){
+      const n=results.filter(r=>r.card.valueOnly).length;
+      status.textContent+=" Includes "+n.toLocaleString()+" with import values only.";
+    }
+    if(valueError){
+      if(!count&&!loading)status.textContent="No matching importer list.";
+      status.textContent+=" The value search could not load. Reload to retry.";
+    }
     if(term&&loading&&count)status.textContent+=" Checking company and origin lists…";
     if(term&&failed)status.textContent+=" Company, city and origin search could not load. Reload to retry.";
     showMore();
@@ -109,17 +132,22 @@ if(catalog){
   async function edition(country){
     const run=++token;
     ready=failed=loading=false;
-    cards=[];names=[];
+    cards=[];values=[];valueError=false;names=[];
     clearResults(true);
     origin.disabled=true;
     status.textContent="Loading the "+year.value+" lists…";
     try{
-      if(!/^\d{4}$/.test(year.value)||year.selectedOptions[0].textContent!==year.value)throw Error();
-      const data=await load("catalog");
+      const selection=year.value,options=year.selectedOptions[0].dataset;
+      if(!/^\d{4}$/.test(selection)||!options.lists)throw Error();
+      const listed=options.lists==="1", expected=Number(options.values);
+      const [data,extra]=await Promise.all([listed?load("catalog"):[],
+        expected?load("value-search").then(d=>prepareValues(d,selection,expected)).catch(()=>null):[]]);
       if(run!==token)return;
       cards=prepareCards(data);
-      if(!cards.length||cards.some(c=>c.year!==year.value))throw Error();
-      const places=[...new Set(cards.flatMap(c=>Object.keys(c.countries)))].sort((a,b)=>a.localeCompare(b));
+      values=extra??[];
+      valueError=extra===null;
+      if((listed&&!cards.length)||(!listed&&!values.length)||cards.some(c=>c.year!==selection))throw Error();
+      const places=[...new Set([...cards,...values].flatMap(c=>Object.keys(c.countries)))].sort((a,b)=>a.localeCompare(b));
       origin.replaceChildren(new Option("All origins",""),...places.map(place=>new Option(place,place)));
       if(country&&!places.includes(country))origin.add(new Option(country+" (unavailable)",country));
       origin.value=country;
@@ -127,8 +155,8 @@ if(catalog){
       render();
     }catch{
       if(run===token){
-        cards=[];
-        clearResults(false);
+        cards=[];values=[];
+        clearResults(true);
         $("suggestions").hidden=true;
         status.textContent="That edition is unavailable. Choose another year or clear filters.";
       }
@@ -224,6 +252,13 @@ if(wrongYear){
       const match=Object.entries(JSON.parse(byValue.dataset.names)).find(([,label])=>label===menu.value);
       if(menu.value)url.searchParams.set("origin",match?.[0]??menu.value);
       byValue.href=url.href;
+      const tariff=document.querySelector(".trade-tools a");
+      if(tariff){
+        const code=picker.dataset.code;
+        const duty=match&&handoff(code,year,match[0],menu.value,null).duty;
+        tariff.href=duty||"https://coolcode.ca/dutycheck/?q="+code;
+        tariff.textContent="Find HS "+code+(duty?" from "+menu.value+" · "+year:"")+" in Duty Check →";
+      }
     }
     open.href=countryLink(menu.value,selected?.id||"national");
     compare.hidden=!$("compare");

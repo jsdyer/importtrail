@@ -77,8 +77,14 @@ def directory_links(products, labels, root):
                    for s,rows in sorted(groups.items()))
 
 
-def search_form(labels, root, dates):
-    years = ''.join(f'<option>{y}</option>' for y in sorted(dates,reverse=True))
+def search_form(labels, root, dates, value_years=None):
+    value_years = value_years or {}
+    years = ''
+    for y in sorted(set(dates) | set(value_years), reverse=True):
+        kind = '' if y in dates else ' · values only'
+        selected = ' selected' if y == max(dates) else ''
+        years += (f'<option value="{y}" data-values="{value_years.get(y,0)}" '
+                  f'data-lists="{int(y in dates)}"{selected}>{y}{kind}</option>')
     options = ''.join(f'<option>{escape(sector)}</option>' for sector in sorted({s for _,s in labels.values()}))
     return f'''<form class="filters" id="catalog-filter" data-root="{root}" hidden>
 <label class="query">Search listings<input type="search" name="q" placeholder="Product, HS code, company or city"></label>
@@ -89,7 +95,7 @@ def search_form(labels, root, dates):
 <p id="search-status" class="status" role="status"></p>
 <div id="suggestions" class="actions" hidden><span>Try</span>
 <button type="button" data-source="Brazil" data-product="090111">Coffee from Brazil</button><button type="button">Telescopes</button><button type="button">Hard drives</button><button type="button">Chocolate</button>
-<button type="button">Langley</button><button type="button">Halifax</button></div>
+<button type="button" data-product="270900">Crude oil</button><button type="button">Langley</button><button type="button">Halifax</button></div>
 '''
 
 
@@ -149,10 +155,10 @@ def highlights(products, root, year):
                    'a dollar share.</p><div class="grid">' + ''.join(cards) + '</div>', 'highlights')
 
 
-def overview(meta, products, labels, root, directory=False, featured=None, origin_example=""):
+def overview(meta, products, labels, root, directory=False, featured=None, origin_example="", value_years=None):
     latest = max(meta['years'])
     count = len(products)
-    form = search_form(labels,root,meta['years'])
+    form = search_form(labels,root,meta['years'],value_years)
     results = '<div id="matches" class="grid"></div><button id="more" hidden>Show more products</button>'
     if featured is None:
         featured = list(products)[:12]
@@ -161,7 +167,7 @@ def overview(meta, products, labels, root, directory=False, featured=None, origi
     if directory:
         return (f'<section class="hero"><div class="wrap"><p class="eyebrow">Import Trail · Product directory</p>'
                 f'<h1>Canadian importer reports by product</h1><p>Browse {count:,} goods. Each code has a published importer in at least one saved year. '
-                f'The newest trade year is {latest}.</p></div></section>' + section('Find a product',form+results,'products')
+                f'The newest importer list is for {latest}. Value-only matches open Statistics Canada amounts by origin.</p></div></section>' + section('Find a product',form+results,'products')
                 + section('Browse all sectors',directory_links(products,labels,root),'directory'))
     code = '090111'
     example = ''
@@ -175,17 +181,17 @@ def overview(meta, products, labels, root, directory=False, featured=None, origi
 <strong class="number">{share:g}% of import value</strong><div class="bar" aria-hidden="true"><i style="width:{share:g}%"></i></div>
 <p>{count_firms} major importers together accounted for CAD {value:,}.</p>
 {link(root + route(code,year,year)+'#concentration', 'See the coffee figures →')}</aside>'''
-    hero = f'''<section class="hero"><div class="wrap intro"><div><p class="eyebrow">Canada · {min(meta['years'])}–{latest} trade records</p>
+    hero = f'''<section class="hero"><div class="wrap intro"><div><p class="eyebrow">Canada · {min(meta['years'])}–{latest} importer lists</p>
 <h1>Who imports goods into Canada?</h1><p>Pick one of {count:,} categories to see major importers and where goods came from.</p></div>{example}</div></section>'''
     years = ' · '.join(link(meta['years'][y]['catalogue'], y+' source edition') for y in sorted(meta['years'],reverse=True))
     notes = f'''<div class="notes"><p>Innovation, Science and Economic Development Canada (ISED) publishes annual lists of major importers using customs records. The national product list and the product-and-origin lists have separate coverage. Companies may include brokers and non-resident importers.</p>
 <p>Each monthly check reads the two newest editions. New six-digit product codes appear automatically when a saved year lists an importer. The directory excludes arms, explosives, military goods and some specialist classifications. We add everyday names, search synonyms and selected value tables by hand.</p>
 <p>A code can cover several kinds of goods. Check the official wording before drawing conclusions. Choose a trade year to search its business and origin lists. With an origin selected, company and city matches must appear in that product’s list for that country. Names and search synonyms can draw on any saved description.</p>
-<p>Latest trade year <b>{latest}</b>. Last successful source check <time>{date_text(meta['checked_at'])}</time>.</p>
+<p>Latest ISED trade year <b>{latest}</b>. Last successful ISED source check <time>{date_text(meta['checked_at'])}</time>.</p>
 <p>{years} · {link(FAQ, 'ISED methodology')} · {link(OGL, 'Open Government Licence – Canada')}</p>
 <p>Use {link(EXPORT, 'Export Neighbours')} to explore Canadian exports, or {link(MAPLE, 'Maple Label’s Québec coffee and cheese examples')} to read Canadian-origin claims on retail packaging.</p>
 <p>Search filters run in your browser. The current filter appears in the page address for sharing.</p></div>'''
-    search = '<p>Search a name or product. Choose where the goods came from to narrow the list.</p>'+form+results
+    search = '<p>Search for a product, company or city. Value-only results show trade amounts when there is no matching importer list.</p>'+form+results
     findings = highlights(products, root, latest)
     jump = ' · ' + link('#highlights', 'Explore importer highlights ↓') if findings else ''
     browse = f'<p>{link(root+"records/",f"Browse all {count:,} products by sector →")}{jump}</p>'

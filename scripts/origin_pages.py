@@ -8,9 +8,27 @@ import json
 
 import origins
 from pages import route, link, date_text
+from catalogue import sector
 
 # Only these explicit spelling equivalents or identical labels cross into ISED.
-ALIASES = {'US':'United States', 'VN':'Vietnam', 'CA':'Canadian re-imports'}
+ALIASES = {'US':'United States', 'VN':'Vietnam', 'CA':'Re-Imports (Canada)'}
+
+
+def value_search(year, groups, index, labels, aliases):
+    """Use the same country identities and annual observations as Origin shares."""
+    countries = {key: ALIASES.get(key, name) for key, name in index['years'][year].items()}
+    if len(set(countries.values())) != len(countries):
+        raise ValueError('Ambiguous country names in value search')
+    rows = []
+    for group in groups.values():
+        for code, years in group.items():
+            if year not in years:
+                continue
+            name, _, amounts, _ = years[year]
+            title, category = labels.get(code, (name, sector(code)))
+            words = ' '.join([name if name != title else '', aliases.get(code, '')]).strip()
+            rows.append([code, title, category, words, sorted(amounts)])
+    return {'year':year, 'countries':countries, 'rows':rows}
 
 
 def verify_publication(directory):

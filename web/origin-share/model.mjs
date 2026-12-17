@@ -32,7 +32,7 @@ export function ranking(values,from,to){
 
 export function matchOrigin(years, names, q){
   const term=q.trim().toLocaleLowerCase("en-CA");
-  const aliases={'united states':'US','canadian re-imports':'CA','vietnam':'VN'};
+  const aliases={'united states':'US','canadian re-imports':'CA','re-imports (canada)':'CA','vietnam':'VN'};
   if(Object.hasOwn(aliases,term)&&names.includes(aliases[term]))return aliases[term];
   return names.find(id=>id.toLowerCase()===term ||
     Object.values(years).some(y=>y[id]?.toLocaleLowerCase("en-CA")===term));

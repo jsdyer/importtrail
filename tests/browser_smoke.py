@@ -60,6 +60,11 @@ def check_shares(page,base,js,width,shots):
     assert 'Colombia' in page.inner_text('#headline')
     page.fill('#find','080810')
     page.locator('#selected').get_by_text('080810',exact=False).wait_for(timeout=6000)
+    page.goto(url+'?code=2709.00&origin=US&year=2024')
+    page.wait_for_selector('#answer')
+    assert page.input_value('#product')=='270900'
+    page.fill('#find','HS 0901.11')
+    page.locator('#selected').get_by_text('090111',exact=False).wait_for(timeout=6000)
     page.goto(url+'?code=000000')
     page.locator('#feedback').get_by_text('No matching product',exact=False).wait_for(timeout=6000)
     assert page.is_hidden('#answer') and not page.input_value('#product')
@@ -141,6 +146,19 @@ def main():
                         page.locator('.ranking a').first.click()
                         page.locator('details.origin[open]').wait_for()
                         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                        page.goto(base+'?q=HS+2709.00&year=2024&origin=United+States')
+                        oil=page.locator('#matches [data-code="270900"]')
+                        oil.wait_for()
+                        assert 'Import values only' in oil.inner_text()
+                        oil.click()
+                        page.wait_for_selector('#answer')
+                        assert page.input_value('#origin')=='US' and page.input_value('#to')=='2024'
+                        assert 'code=270900&origin=United+States' in page.get_attribute('#duty','href')
+                        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                        page.goto(base+'records/?q=crude+oil&year=2025')
+                        oil.wait_for()
+                        assert '2025' in oil.inner_text()
+                        assert 'No importer directory' in page.inner_text('#search-status')
                         page.goto(base+'?q=8471.70')
                         page.locator('#matches [data-code="847170"]').wait_for()
                         page.get_by_role('button',name='Clear filters').click()
@@ -199,11 +217,23 @@ def main():
                         older.click()
                         page.wait_for_selector('details.origin[data-country=Brazil][open]')
                         assert page.input_value('#list-choice')=='Brazil'
-                        assert page.locator('.trade-tools a').first.get_attribute('href')=='https://coolcode.ca/dutycheck/?q=090111'
+                        duty=page.locator('.trade-tools a').first
+                        assert duty.get_attribute('href')=='https://coolcode.ca/dutycheck/?code=090111&origin=Brazil&year=2024&classification=HS2022'
+                        page.select_option('#list-choice','')
+                        assert duty.get_attribute('href')=='https://coolcode.ca/dutycheck/?q=090111'
+                        page.select_option('#list-choice','Brazil')
                         page.click('#compare-list')
                         page.wait_for_selector('.comparison-rows li')
                         assert page.input_value('#compare-origin')=='Brazil'
                         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                        if width==1280:
+                            page.route('**/data/value-search-2024.json*',lambda route:route.fulfill(status=503,body=''))
+                            page.goto(base+'?q=270900&year=2024')
+                            page.locator('#search-status').get_by_text('value search could not load',exact=False).wait_for()
+                            assert page.locator('#matches a').count()==0
+                            page.fill('input[name=q]','090111')
+                            page.wait_for_selector('#matches a[data-code="090111"]')
+                            page.unroute('**/data/value-search-2024.json*')
                         page.goto(base+'?q=090111&year=1995')
                         page.locator('#search-status').get_by_text('That edition is unavailable',exact=False).wait_for()
                         assert page.locator('#matches a').count()==0

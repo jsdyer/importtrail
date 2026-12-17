@@ -24,7 +24,7 @@ const notice = message => {
 };
 const controls = ['origin','from','to'];
 function find(term, exact){
-  const tokens=term.trim().toLowerCase().replace(/(\d)\.(?=\d)/g,'$1').split(/\s+/);
+  const tokens=term.trim().toLowerCase().replace(/^hs\s*(?=\d)/,'').replace(/(\d)[. -](?=\d)/g,'$1').split(/\s+/);
   const found=Object.entries(index.products).filter(([id,fields])=>{
     const text=[id,...fields].join(' ').toLowerCase();
     return tokens.every(token=>text.includes(token));
@@ -167,7 +167,7 @@ $('product').onchange=()=>load($('product').value);
 for(const key of controls)$(key).onchange=()=>{expanded=false;render();};
 try{
   index=await (await fetch('../data/origin-index.json')).json();
-  const id=(params.get('code')??index.examples[0][0]).replace(/^(\d{2})\.(\d{2})\.(\d{2})$/,'$1$2$3');
+  const id=(params.get('code')??index.examples[0][0]).trim().replace(/^hs\s*(?=\d)/i,'').replace(/(\d)[. -](?=\d)/g,'$1');
   if(!params.has('code')&&!params.has('origin'))params.set('origin',index.examples[0][1]);
   find('',id);
   $('pickers').hidden=false;

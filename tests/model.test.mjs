@@ -36,3 +36,26 @@ test("business must appear in the requested product and origin together",()=>{
   assert.equal(chosen("coffee")[0].card.countries.Brazil,1);
   assert.equal(search(cards,names,"090111","","constructor").length,0);
 });
+
+import { prepareValues } from "../web/model.mjs";
+test("Supplement missing product and origin lists with values without inventing company relationships",()=>{
+  const rows=[["270900","Crude petroleum","Fuels","oil",["US"]],
+              ["090111","Green coffee","Food","coffee",["BR","US"]]];
+  const index={year:"2024",countries:{US:"United States",BR:"Brazil"},rows};
+  const values=prepareValues(index,"2024",2);
+  const cards=prepareCards([["090111","Green coffee","Food","2024",1,1,"",{"Brazil":1}]]);
+  const names=prepareNames({"Firm A":[{code:"090111",origins:["Brazil"]}]});
+  const results=(q,country="",sector="")=>search(cards,names,q,sector,country,values);
+  for(const term of ["crude oil","HS 2709.00","270900"])
+    assert.equal(results(term,"United States")[0].card.valueOnly,true);
+  assert.equal(results("crude oil","Brazil").length,0);
+  assert.equal(results("oil","","Food").length,0);
+  assert.equal(results("Firm A","United States").length,0);
+  assert.equal(results("coffee","United States")[0].card.valueOnly,true);
+  assert.equal(results("coffee","Brazil").length,1);
+  assert.equal(results("coffee","Brazil")[0].card.national,1);
+  assert.throws(()=>prepareValues(index,"2023",2));
+  assert.throws(()=>prepareValues(index,"2024",3));
+  assert.throws(()=>prepareValues({...index,rows:[rows[0],rows[0]]},"2024",2));
+  assert.throws(()=>prepareValues({...index,countries:{US:"United States"}},"2024",2));
+});

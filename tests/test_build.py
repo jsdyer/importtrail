@@ -1,4 +1,5 @@
 import csv
+import gzip
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -48,6 +49,23 @@ class ImportTrailTests(unittest.TestCase):
         for href in re.findall(r'href="([^"]+)"', html):
             path, anchor = href.split('#')
             self.assertIn(f'id="{anchor}"', (self.dist / path / 'index.html').read_text())
+
+    def test_complete_value_search_in_every_retained_year(self):
+        directory=self.dist/'data'
+        receipt=json.loads((directory/'origin-status.json').read_text())
+        for year in receipt['years']:
+            snapshot=json.loads(gzip.decompress((ROOT/f'data/origins/{year}.json.gz').read_bytes()))
+            raw=(directory/f'value-search-{year}.json').read_bytes()
+            self.assertEqual(gzip.decompress((directory/f'value-search-{year}.json.gz').read_bytes()),raw)
+            index=json.loads(raw)
+            self.assertEqual(index['year'],year)
+            self.assertEqual(set(index['countries']),set(snapshot['countries']))
+            observed={code:keys for code,_,_,_,keys in index['rows']}
+            self.assertEqual(len(observed),len(index['rows']))
+            self.assertEqual(observed,{code:sorted(v[2]) for code,v in snapshot['products'].items()})
+            self.assertIn('data-values="'+str(len(observed))+'"',(self.dist/'index.html').read_text())
+        self.assertEqual(index['countries']['CA'],'Re-Imports (Canada)')
+        self.assertEqual(index['countries']['US'],'United States')
 
     def test_origin_publication(self):
         folder=self.dist/'data'

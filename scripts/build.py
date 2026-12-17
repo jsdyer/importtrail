@@ -69,6 +69,18 @@ def build(root=ROOT):
         (stage/'origin-share/content.html').unlink()
         (stage/'data/products').mkdir(parents=True)
         shares, share_index = origin_pages.publish(root,stage/'data',products,labels,browse['aliases'])
+        value_years = {}
+        totals = read(stage/'data/origin-status.json')['years']
+        for year, receipt in totals.items():
+            values = origin_pages.value_search(year, shares, share_index, labels, browse['aliases'])
+            rows = values['rows']
+            if (len({r[0] for r in rows}) != len(rows) or len(rows) != receipt['product_count']
+                    or sum(len(r[4]) for r in rows) != receipt['pairs']):
+                raise ValueError('Incomplete value search for '+year)
+            value_years[year] = len(rows)
+            payload = (embedded(values)+'\n').encode()
+            (stage/'data'/f'value-search-{year}.json').write_bytes(payload)
+            (stage/'data'/f'value-search-{year}.json.gz').write_bytes(gzip.compress(payload,mtime=0))
         shutil.copyfile(root/'data/editions.json',stage/'data/editions.json')
         cards,names = search_indexes(products,labels,browse['aliases'])
         for filename,value in [('catalog',cards),('names',names)]:
@@ -123,7 +135,7 @@ def build(root=ROOT):
                 urls.append(url)
 
         write('', 'Find Canadian importers by product, origin or company · Import Trail', tool['description'],
-              overview(meta,products,labels,'./',featured=browse['featured'],
+              overview(meta,products,labels,'./',featured=browse['featured'],value_years=value_years,
                        origin_example=origin_pages.example_panel(shares,share_index,'./')))
         write('origin-share/','Canadian imports by country of origin and product · Import Trail',
               'Compare annual Canadian imports by origin and HS6 code in Canadian dollars. See the leading origins, percentage point changes and all-origin total for each year.',
@@ -133,7 +145,7 @@ def build(root=ROOT):
               (root/'web/customs-security/content.html').read_text(encoding='utf-8'))
         write('records/','Canadian importer reports by product and trade year · Import Trail',
               f'Browse {len(products)} Canadian importer product reports by sector and HS code, including published company and origin lists.',
-              overview(meta,products,labels,'../',directory=True))
+              overview(meta,products,labels,'../',directory=True,value_years=value_years))
         for code, product in products.items():
             (stage/'data/products'/f'{code}.json').write_text(json.dumps(product,ensure_ascii=False,separators=(',',':'))+'\n',encoding='utf-8')
             name = labels[code][0]
