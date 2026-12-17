@@ -1,0 +1,39 @@
+<link rel="stylesheet" href="./shares.css">
+<script type="module" src="./shares.mjs"></script>
+<div class="wrap shares">
+<p class="eyebrow">Canadian imports · [[period]] · Statistics Canada</p>
+<h1>Where do Canada’s imports come from?</h1>
+<p class="lede">See each country’s share of Canada’s spending on an imported product.</p>
+<nav class="presets" aria-label="Examples">[[choices]]</nav>
+<noscript>[[example]] Turn on JavaScript to change the product, year or origin.</noscript>
+<div id="pickers" hidden>
+<div class="pick"><label>Find a product or HS code<input type="search" id="find" autocomplete="off" placeholder="Coffee, apples or 090111"></label>
+<label><span id="product-label">Product · [[count]] codes</span><select id="product"></select></label></div>
+<div class="pick where"><label>Origin<select id="origin"></select></label>
+<label>Compare from<select id="from"></select></label><label>Trade year<select id="to"></select></label></div>
+</div>
+<p id="feedback" role="status">Loading import values…</p>
+<div id="answer" hidden>
+<div class="story">
+<div><p id="selected"></p><h2 id="headline" aria-live="polite"></h2><p id="math"></p><p id="change"></p></div>
+<div><h3 id="bars-title">Share of Canadian import value</h3><div id="bars"></div><p id="axis"></p></div>
+</div>
+<p id="revision" hidden></p>
+<div class="actions">
+<a id="duty">Check tariff items →</a><a id="companies" hidden></a><button id="download" type="button">Download yearly values · CSV</button><a id="permalink">Link to this view</a>
+</div>
+<section><h2 id="other-heading">Other origins</h2>
+<p id="context"></p>
+<div id="comparison"></div>
+<button type="button" id="more" hidden></button>
+<p id="residual"></p></section>
+<details><summary>See yearly figures and source files</summary><div id="annual"></div></details>
+</div>
+<section class="read">
+<h2>What the percentage means</h2>
+<p>Take the Canadian dollar value of this product from one origin and divide by the same year’s total from <strong>every recorded origin</strong>. This includes Canadian goods returning home and any unspecified origin. Country of origin identifies where the goods were produced or last substantially transformed. Prices and product mix can change the shares even if quantities stay level.</p>
+<p>Each comparison uses a single six-digit product code. When the product description changes, we leave the change blank. Missing entries have no calculated share. Import values alone cannot tell us which companies imported the goods, how many shipments arrived or how easy it would be to switch suppliers.</p>
+<p>Statistics Canada’s <a href="https://www150.statcan.gc.ca/n1/pub/71-607-x/71-607-x2021004-eng.htm">Canadian International Merchandise Trade</a> imports, customs basis, Canadian dollars of each year. We sum all twelve months by HS6 and country in ODPFN015. Values must match the HS10 amounts and monthly chapter totals. The company directory uses separately published ISED lists, which can differ in coverage and revision dates. The general merchandise exclusions also apply here.</p>
+<p>Files checked [[checked]] · <a href="../data/origin-status.json">Counts and checksums</a> · <a href="https://www150.statcan.gc.ca/n1/pub/71-607-x/2021004/concepts-eng.htm">Trade concepts</a> · <a href="https://open.canada.ca/data/en/dataset/b1126a07-fd85-4d56-8395-143aba1747a4">2017–22 files</a> · <a href="https://open.canada.ca/data/en/dataset/2909a648-5753-4924-878a-b069392d9cde">2023 onward</a></p>
+<p>Adapted from Statistics Canada. Contains information licensed under the <a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence – Canada</a>. Search text stays in this tab. The site requests a file for the first four digits of your chosen code. Codes, origins and years appear in the shareable address and related links. Duty Check opens a tariff lookup. Confirm the full tariff item and treatment there.</p>
+</section></div>

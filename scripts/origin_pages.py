@@ -1,0 +1,87 @@
+"""Publish checked import values separately from the ISED company lists."""
+from collections import defaultdict
+from datetime import datetime
+from hashlib import sha256
+from html import escape
+from urllib.parse import urlencode
+import json
+
+import origins
+from pages import route, link, date_text
+
+# Only these explicit spelling equivalents or identical labels cross into ISED.
+ALIASES = {'US':'United States', 'VN':'Vietnam', 'CA':'Canadian re-imports'}
+
+
+def publish(root, directory, products, labels, aliases):
+    config = origins.settings(root)
+    folder = root/'data/origins'
+    report = json.loads((folder/'status.json').read_text())
+    checked = report['checked_at']
+    if not datetime.fromisoformat(checked).tzinfo or list(report['years']) != list(map(str,config['years'])):
+        raise ValueError('Missing CIMT edition or date')
+    index = {'years':{},'examples':config['examples'],'products':{},'files':{},'checked_at':checked}
+    groups = defaultdict(lambda:defaultdict(dict))
+    countries = defaultdict(set)
+    for year, meta in report['years'].items():
+        data = origins.load(folder,year,meta)
+        index['years'][year] = data['countries']
+        for code,(name,total,amounts) in data['products'].items():
+            years = products.get(code,{}).get('years',{})
+            snapshot = years.get(year)
+            ised = None
+            if snapshot:
+                names = snapshot['origins']
+                listed = {}
+                for key in amounts:
+                    label = data['countries'][key]
+                    if label in names:
+                        listed[key] = label
+                    elif ALIASES.get(key) in names:
+                        listed[key] = ALIASES[key]
+                ised = {'path':route(code,year,max(years)), 'origins':listed,
+                        'value':next((r[1] for r in snapshot.get('concentration',[]) if r[0] is None),None)}
+            index['products'][code] = [name,labels.get(code,[''])[0],aliases.get(code,'')]
+            groups[code[:4]][code][year] = [name,total,amounts,ised]
+            countries[code].update(amounts)
+    for code,origin,title in config['examples']:
+        if not title or origin not in countries.get(code, set()):
+            raise ValueError('Unavailable origin example '+code)
+    if not config['examples']:
+        raise ValueError('Choose a starting example')
+    (directory/'origins').mkdir()
+    for heading,group in groups.items():
+        payload = origins.encode(group)
+        (directory/'origins'/f'{heading}.json').write_bytes(payload)
+        index['files'][heading] = sha256(payload).hexdigest()
+    report.update(product_count=len(index['products']), classification='HS2022',
+                  observation_count=sum(v['pairs'] for v in report['years'].values()))
+    (directory/'origin-index.json').write_bytes(origins.encode(index))
+    (directory/'origin-status.json').write_bytes(origins.encode(report))
+    return groups,index
+
+
+def example_panel(groups, index, root):
+    code, origin, title = index['examples'][0]
+    series = groups[code[:4]][code]
+    year = max(y for y,v in series.items() if origin in v[2])
+    name = index['years'][year][origin]
+    total = series[year][1]
+    value = series[year][2][origin]
+    params = urlencode({'code':code,'origin':name,'year':year})
+    return (f'<aside class="origin-example"><div><strong>{escape(title)} · {year}</strong>'
+            f'<p>{escape(name)} accounted for {100*value/total:.1f}% of Canada’s import value for HS {code}. '
+            f'Statistics Canada · all origins combined as the base.</p></div>'
+            f'{link(root+"origin-share/?"+params, "Compare origin shares →")}</aside>')
+
+
+def body(root,index,groups):
+    start,end = min(index['years']),max(index['years'])
+    choices = ''
+    for code,origin,title in index['examples']:
+        query = urlencode({'code':code,'origin':origin})
+        choices += link('?'+query, title)
+    html = (root/'web/origin-share/content.html').read_text()
+    return (html.replace('[[count]]',f'{len(index["products"]):,}').replace('[[choices]]',choices)
+            .replace('[[period]]',start+'–'+end).replace('[[checked]]',date_text(index['checked_at']))
+            .replace('[[example]]',example_panel(groups,index,'../')))

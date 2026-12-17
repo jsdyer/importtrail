@@ -1,4 +1,5 @@
 import csv
+from hashlib import sha256
 import json
 from pathlib import Path
 import re
@@ -23,10 +24,10 @@ class ImportTrailTests(unittest.TestCase):
 
     def test_sitemap_contains_only_published_results_with_unique_canonicals(self):
         locs = [n.text for n in ElementTree.parse(self.dist/'sitemap.xml').findall('./{*}url/{*}loc')]
-        self.assertEqual(len(locs),self.status['product_year_count']+2)
+        self.assertEqual(len(locs),self.status['product_year_count']+3)
         self.assertEqual(len(locs),len(set(locs)))
         for url in locs:
-            self.assertTrue(url.startswith(BASE+'records/') or url==BASE+'customs-security/')
+            self.assertTrue(url.startswith(BASE+'records/') or url in (BASE+'customs-security/',BASE+'origin-share/'))
             page=(self.dist/url.removeprefix(BASE)/'index.html').read_text()
             self.assertIn(f'rel="canonical" href="{url}"', page)
             self.assertEqual(page.count('<h1>'),1)
@@ -47,6 +48,24 @@ class ImportTrailTests(unittest.TestCase):
         for href in re.findall(r'href="([^"]+)"', html):
             path, anchor = href.split('#')
             self.assertIn(f'id="{anchor}"', (self.dist / path / 'index.html').read_text())
+
+    def test_origin_publication(self):
+        folder=self.dist/'data'
+        status=json.loads((folder/'origin-status.json').read_text())
+        index=json.loads((folder/'origin-index.json').read_text())
+        self.assertEqual(len(index['products']),status['product_count'])
+        self.assertEqual(index['checked_at'],status['checked_at'])
+        self.assertEqual(list(index['years']),list(status['years']))
+        self.assertEqual(set(index['files']),{code[:4] for code in index['products']})
+        raw=(folder/'origins/0901.json').read_bytes()
+        self.assertEqual(sha256(raw).hexdigest(),index['files']['0901'])
+        coffee=json.loads(raw)['090111']
+        for _,total,amounts,ised in coffee.values():
+            self.assertEqual(sum(amounts.values()),total)
+            if ised:
+                self.assertTrue((self.dist/ised['path']/'index.html').exists())
+        self.assertEqual(coffee['2024'][3]['origins']['BR'],'Brazil')
+        self.assertEqual(coffee['2024'][3]['value'],self.products['090111']['years']['2024']['concentration'][-1][1])
 
     def test_green_coffee_evidence_in_static_markup(self):
         record=self.products['090111']['years']['2024']

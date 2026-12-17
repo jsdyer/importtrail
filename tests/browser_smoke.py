@@ -37,6 +37,51 @@ def check_security(page,base,js=True):
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
 
 
+def check_shares(page,base,js,width,shots):
+    url=base+'origin-share/'
+    page.goto(url+'?code=090111&origin=Brazil&year=2025&from=2022')
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    if not js:
+        assert 'Brazil' in page.inner_text('.origin-example')
+        return
+    page.wait_for_selector('#answer',timeout=6000)
+    assert page.input_value('#origin')=='BR'
+    assert 'Brazil' in page.inner_text('#headline')
+    assert 'Colombia' in page.locator('#comparison button').first.inner_text()
+    assert page.locator('.trend').count()>=4
+    assert 'code=090111&origin=Brazil&year=2025&classification=HS2022' in page.get_attribute('#duty','href')
+    page.screenshot(path=str(shots/f'origin-{width}.png'))
+    page.select_option('#to','2024')
+    assert 'year=2024&origin=Brazil' in page.get_attribute('#companies','href')
+    with page.expect_download() as download:
+        page.click('#download')
+    assert '090111' in download.value.suggested_filename
+    page.locator('#comparison button').first.click()
+    assert 'Colombia' in page.inner_text('#headline')
+    page.fill('#find','080810')
+    page.locator('#selected').get_by_text('080810',exact=False).wait_for(timeout=6000)
+    page.goto(url+'?code=000000')
+    page.locator('#feedback').get_by_text('No matching product',exact=False).wait_for(timeout=6000)
+    assert page.is_hidden('#answer') and not page.input_value('#product')
+    page.goto(url+'?code=090111&origin=Unknown')
+    page.locator('#feedback').get_by_text('origin is unavailable',exact=False).wait_for(timeout=6000)
+    assert page.is_hidden('#answer')
+    page.goto(url+'?code=090111')
+    page.wait_for_selector('#answer',timeout=6000)
+    assert '090111' in page.inner_text('#selected')
+    if width==1280:
+        page.goto(base+'records/hs-090111/?year=2024&origin=Brazil')
+        page.locator('#by-value').click()
+        page.wait_for_selector('#answer',timeout=6000)
+        assert page.input_value('#origin')=='BR' and page.input_value('#to')=='2024'
+        assert '2024' in page.inner_text('#headline')
+        page.route('**/data/origins/0901.json',lambda route:route.fulfill(status=200, body='{}'))
+        page.goto(url+'?code=090111')
+        page.locator('#feedback').get_by_text('Could not verify',exact=False).wait_for(timeout=6000)
+        assert page.is_hidden('#answer')
+        page.unroute('**/data/origins/0901.json')
+
+
 def main():
     data=ROOT/'dist/data/products'
     coffee=json.loads((data/'090111.json').read_text())['years']
@@ -167,6 +212,7 @@ def main():
                         assert page.locator('#matches a').count()==0
                         page.goto(base+'records/hs-030632/?year=2024')
                         assert page.locator('.trade-tools a').last.get_attribute('href').endswith('product=lobster&province=NS&mode=ytd&month=202412')
+                    check_shares(page,base,js,width,shots)
                     check_security(page,base,js)
                     ctx.close()
                 assert not errors, errors

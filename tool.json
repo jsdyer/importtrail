@@ -1,7 +1,7 @@
 {
   "id": "importtrail",
   "title": "Import Trail",
-  "description": "Explore thousands of Canadian import categories. Find companies, compare origin lists and browse annual reports by product or customs code. Compare customs deposits and guarantees.",
+  "description": "Compare Canadian import values by country, product and year. Find major importers by HS code and compare customs deposits and guarantees.",
   "category": "money",
   "tags": [
     "imports",
@@ -16,6 +16,8 @@
     "electronics",
     "customs",
     "countries of origin",
+    "import value",
+    "Statistics Canada",
     "CARM customs security",
     "release prior to payment"
   ],
@@ -27,13 +29,14 @@
   "data_info": {
     "mode": "snapshot",
     "cadence": "Monthly",
-    "detail": "ISED annual workbooks supply national and country-specific major-importer lists. Monthly checks discover product codes automatically. Selected reports include cumulative import values."
+    "detail": "Statistics Canada supplies annual customs import values by origin. ISED supplies separate national and country-specific major-importer lists."
   },
   "result_directory": {
     "path": "records/",
     "title": "Canadian importers by product and trade year"
   },
   "use_cases": [
+    {"path": "origin-share/", "title": "What share of Canadian imports comes from one country?"},
     {"path": "customs-security/", "title": "How much customs security must a Canadian importer post?"},
     {
       "path": "records/hs-900580/",

@@ -218,6 +218,13 @@ if(wrongYear){
   }
   const sync=()=>{
     const selected=items.find(item=>item.dataset.country===menu.value);
+    const byValue=$("by-value");
+    if(byValue){
+      const url=new URL(byValue.dataset.path,location.href);
+      const match=Object.entries(JSON.parse(byValue.dataset.names)).find(([,label])=>label===menu.value);
+      if(menu.value)url.searchParams.set("origin",match?.[0]??menu.value);
+      byValue.href=url.href;
+    }
     open.href=countryLink(menu.value,selected?.id||"national");
     compare.hidden=!$("compare");
     compare.href=countryLink(menu.value,"compare");

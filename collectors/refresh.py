@@ -231,4 +231,8 @@ def refresh(cache=None):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--download-dir', type=Path, help='Use previously downloaded publisher workbooks with their original filenames')
-    refresh(parser.parse_args().download_dir)
+    args = parser.parse_args()
+    refresh(args.download_dir)
+    if not args.download_dir:
+        from origins import refresh as refresh_origins
+        refresh_origins()

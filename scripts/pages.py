@@ -149,7 +149,7 @@ def highlights(products, root, year):
                    'a dollar share.</p><div class="grid">' + ''.join(cards) + '</div>', 'highlights')
 
 
-def overview(meta, products, labels, root, directory=False, featured=None):
+def overview(meta, products, labels, root, directory=False, featured=None, origin_example=""):
     latest = max(meta['years'])
     count = len(products)
     form = search_form(labels,root,meta['years'])
@@ -192,6 +192,7 @@ def overview(meta, products, labels, root, directory=False, featured=None):
     if len(products.get(code,{}).get('years',{})) >= 2:
         browse += '<p class="compare-example">'+link(root+route(code,year,year)+'#compare','Which green coffee importers appear in both years? →')+'</p>'
     return (hero + section('Explore the catalogue',search+'<div id="browse">'+browse+'</div>','products')
+            + '<div class="wrap">'+origin_example+'</div>'
             + findings
             + section('Start with a shipment','<div class="grid">'+examples+'</div>','featured')
             + section('Sources and coverage',notes,'sources'))
@@ -255,7 +256,7 @@ Each row includes the groups above it. The last row covers all importers, includ
 <tbody>{body}</tbody></table>''', 'concentration')
 
 
-def profile(code, year, product, labels, meta, root, export_examples=None):
+def profile(code, year, product, labels, meta, root, export_examples=None, trade=None):
     export_examples = export_examples or {}
     name, sector = labels[code]
     years = product['years']
@@ -266,6 +267,14 @@ def profile(code, year, product, labels, meta, root, export_examples=None):
     bands = capture.get('concentration', [])
     classification = 'ISED product description' if capture.get('description_source','ISED') == 'ISED' else (
         'Description from '+capture['description_source']+' (missing in this edition)' if capture.get('description_source','').startswith('ISED ') else 'Description unavailable')
+    by_value = ''
+    if trade:
+        value_url = root+'origin-share/?code='+code+'&year='+year
+        names = escape(embedded(trade[3]['origins']))
+        by_value = (f'<a id="by-value" data-path="{escape(value_url)}" data-names="{names}" href="{escape(value_url)}">'
+                    f'Compare origins by value · CAD ${trade[1]:,} total →</a>')
+        if trade[3]['value'] is not None and trade[1] != trade[3]['value']:
+            by_value += '<span class="value-note">Statistics Canada and ISED publish different totals for this year. Each share uses its own source.</span>'
     hero = f'''<section class="hero"><div class="wrap"><p class="eyebrow">{escape(sector)} · HS {code} · Trade year {year}</p>
 <h1>Canadian importers of {escape(name)}</h1><p>{classification} · {escape(capture['description'])}</p>
 <div class="summary"><a class="metric" href="#national"><b>{national:,}</b>National entries</a>
@@ -275,7 +284,7 @@ def profile(code, year, product, labels, meta, root, export_examples=None):
 <label>Which list do you want?<select id="list-choice"></select></label>
 <a class="primary" id="read-list" href="#national">See importers ↓</a>
 <a id="compare-list" href="#compare" hidden>Compare years →</a></div><p class="links">
-{link('#national','National importer list')} {link('#origin-chart' if origins else '#origins','Compare origins')} {link('#concentration','Import values and shares') if bands else ''}</p></div></section>'''
+{link('#national','National importer list')} {link('#origin-chart' if origins else '#origins','Compare list sizes')} {link('#concentration','ISED importer shares') if bands else ''} {by_value}</p></div></section>'''
     # A six-digit commodity code is only a starting point in the tariff.
     paths = [link('https://coolcode.ca/dutycheck/?q='+code, 'Find HS '+code+' in Duty Check →')]
     if code in export_examples:

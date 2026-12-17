@@ -1,0 +1,9 @@
+{
+  "years": [2022, 2023, 2024, 2025],
+  "examples": [
+    ["090111", "BR", "Green coffee · Brazil"],
+    ["847130", "CN", "Laptops · China"],
+    ["080810", "US", "Apples · USA"],
+    ["401110", "JP", "Car tires · Japan"]
+  ]
+}

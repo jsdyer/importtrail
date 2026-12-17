@@ -16,6 +16,7 @@ from catalogue import expand
 
 from pages import BASE, OGL, embedded, overview, profile, route, search_indexes
 from search_metadata import add_search_metadata
+import origin_pages
 
 ROOT = Path(__file__).resolve().parents[1]
 SLUG = re.compile(r'[a-z0-9][a-z0-9-]*')
@@ -64,7 +65,10 @@ def build(root=ROOT):
             shutil.copyfile(root/'web'/name,stage/name)
         shutil.copytree(root/'web/customs-security',stage/'customs-security')
         (stage/'customs-security/content.html').unlink()
+        shutil.copytree(root/'web/origin-share',stage/'origin-share')
+        (stage/'origin-share/content.html').unlink()
         (stage/'data/products').mkdir(parents=True)
+        shares, share_index = origin_pages.publish(root,stage/'data',products,labels,browse['aliases'])
         shutil.copyfile(root/'data/editions.json',stage/'data/editions.json')
         cards,names = search_indexes(products,labels,browse['aliases'])
         for filename,value in [('catalog',cards),('names',names)]:
@@ -96,7 +100,7 @@ def build(root=ROOT):
                 head = f'<link rel="canonical" href="{url}"><meta property="og:url" content="{url}"><meta property="og:title" content="{escape(title)}"><meta property="og:description" content="{escape(description)}"><meta property="og:type" content="website">'
                 trail = [{'@type':'ListItem','position':1,'name':'Import Trail','item':BASE},
                          {'@type':'ListItem','position':2,'name':'Product directory','item':BASE+'records/'}]
-                if path=='customs-security/':
+                if path in ('customs-security/', 'origin-share/'):
                     trail[1].update(name=title,item=url)
                 elif path!='records/':
                     trail.append({'@type':'ListItem','position':3,'name':title,'item':url})
@@ -119,7 +123,11 @@ def build(root=ROOT):
                 urls.append(url)
 
         write('', 'Find Canadian importers by product, origin or company · Import Trail', tool['description'],
-              overview(meta,products,labels,'./',featured=browse['featured']))
+              overview(meta,products,labels,'./',featured=browse['featured'],
+                       origin_example=origin_pages.example_panel(shares,share_index,'./')))
+        write('origin-share/','Canadian imports by country of origin and product · Import Trail',
+              'Compare annual Canadian imports by origin and HS6 code in Canadian dollars. See the leading origins, percentage point changes and all-origin total for each year.',
+              origin_pages.body(root,share_index,shares))
         write('customs-security/','Canadian customs bond or deposit? CARM security calculator',
               'Compare a cash deposit with written security for release before payment in Canada. Change 12 monthly balances to see the $5,000 minimum and $10 million cap.',
               (root/'web/customs-security/content.html').read_text(encoding='utf-8'))
@@ -134,7 +142,8 @@ def build(root=ROOT):
                 desc = (f'ISED’s {year} report for {name.lower()} (HS {code}) contains {len(capture["national"])} published national '
                         f'entries and lists for {len(capture["origins"])} origins. Browse companies and business locations.')
                 write(path, f'{name} importers in Canada, {year} (HS {code}) · Import Trail', desc,
-                      profile(code,year,product,labels,meta,'../'*path.count('/'),browse.get('exports',{}).get(year,{})))
+                      profile(code,year,product,labels,meta,'../'*path.count('/'),browse.get('exports',{}).get(year,{}),
+                              shares.get(code[:4],{}).get(code,{}).get(year)))
         sitemap = ElementTree.Element('urlset',xmlns='http://www.sitemaps.org/schemas/sitemap/0.9')
         for url in urls:
             ElementTree.SubElement(ElementTree.SubElement(sitemap,'url'),'loc').text=url
