@@ -137,3 +137,38 @@
   .story {padding:.8rem}
   #selected {margin-top:0;font-size:.85rem}
 }
+
+.quay {
+  padding-block:.25rem;
+  background:url(./harbour.svg) right bottom/34% auto no-repeat;
+  border-bottom:3px solid #102f40;
+  margin-bottom:.85rem;
+}
+.quay>* {max-width:65%}
+.shares .quay h1 {font:820 clamp(2rem,3.2vw,2.85rem)/1.035 system-ui,sans-serif;letter-spacing:-.045em}
+.shares .quay .eyebrow {color:#8d361e}
+.shares .presets a {background:#fffef8;font-weight:600;border-radius:.18rem}
+.shares .presets a:hover,.shares #comparison button:hover {background:#e5f3ee}
+#pickers .pick label {color:#fffbed}
+#pickers :is(input,select) {font-weight:500}
+.story {
+  background:var(--panel);
+  border-radius:.16rem;
+  border-left-width:.35rem;
+}
+#selected {font-weight:650}
+.trend span:nth-child(2) {background:#dee8e4;border-radius:0}
+.trend i,.shares #comparison i {background:#167e7b;border-radius:0}
+.trend.active,.trend.active strong {color:#a83b1a}
+.trend.active i {background:#d5512b}
+.shares button {border-color:#80a7a2;font-weight:600}
+.shares button:hover {background:#e3f0e9}
+.shares #download {background:#005d61;color:#fff}
+.shares #download:hover {background:#034449}
+@media(max-width:44rem){
+  .shares .quay h1 {font-size:clamp(1.5rem,5.8vw,2rem)}
+  .shares .quay .eyebrow {max-width:none}
+  .shares .quay {padding-bottom:.6rem;background-size:36% auto}
+  .shares #pickers {padding:.6rem .7rem;border-left-width:.24rem}
+  .shares .presets {gap:.28rem}
+}

@@ -13,6 +13,7 @@ if(catalog){
   const root=catalog.dataset.root;
   const {q,sector,year,origin}=catalog.elements;
   const status=$("search-status"),list=$("matches"),more=$("more");
+  const showResults=$("show-results"),editFilters=$("edit-filters");
   const url=new URL(location.href);
   q.value=url.searchParams.get("q")||"";
   const group=url.searchParams.get("sector");
@@ -87,6 +88,7 @@ if(catalog){
       if($(id))$(id).hidden=active;
     }
     list.replaceChildren();shown=0;more.hidden=true;
+    if(showResults && editFilters)showResults.hidden=editFilters.hidden=true;
   }
   function render(){
     if(!cards.length&&!values.length)return;
@@ -120,7 +122,10 @@ if(catalog){
     if(term&&loading&&count)status.textContent+=" Checking company and origin lists…";
     if(term&&failed)status.textContent+=" Company, city and origin search could not load. Reload to retry.";
     showMore();
+    if(showResults && editFilters)showResults.hidden=editFilters.hidden=!count;
   }
+  if(showResults)showResults.onclick=()=>list.firstElementChild?.focus();
+  if(editFilters)editFilters.onclick=()=>q.focus();
   function setURL(){
     const next=new URL(location.href);
     for(const input of [q,sector,origin,year]){

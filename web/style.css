@@ -1,12 +1,12 @@
 :root {
   color-scheme: dark;
-  --ink: #fff1d7;
-  --teal: #ffbb68;
-  --paper: #1e2034;
-  --panel: #2b2e48;
-  --rule: #535574;
+  --ink: #fffbed;
+  --teal: #ffca76;
+  --paper: #102f40;
+  --panel: #193e4d;
+  --rule: #426774;
   --rust: #ff9865;
-  --muted: #c4c7dd;
+  --muted: #c5d9dc;
   font: 16px/1.55 "Work Sans",system-ui,sans-serif;
   color: var(--ink);
   background: var(--paper);
@@ -86,12 +86,6 @@ nav {
   padding-block: clamp(1.3rem,3vw,2.35rem);
   background: linear-gradient(105deg,#25263f 15%,transparent),repeating-linear-gradient(115deg,#333653 0 10px,#383a58 10px 12px);
   border-bottom: 1px solid var(--rule);
-}
-.intro {
-  display: grid;
-  grid-template-columns: minmax(0,1.15fr) minmax(0,1fr);
-  gap: clamp(1rem,4vw,3rem);
-  align-items: center;
 }
 .hero h1 {
   font-family: Georgia,serif;
@@ -332,14 +326,11 @@ footer {
 footer .links {
   justify-content: space-between;
 }
-.section,.wrap,.intro>* {
+.section,.wrap {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 @media(max-width:680px) {
-  .intro {
-    grid-template-columns: 1fr;
-  }
   .top {
     row-gap: .35rem;
   }
@@ -377,7 +368,7 @@ footer .links {
   }
 }
 
-/* Indigo cargo ledger, with amber links and mint quantities. */
+/* Importer reports and published lists. */
 .eyebrow,.code,.number { color:#96e6d4; }
 .code { display:block; margin-bottom:.4rem; }
 .sample .number { color:#ffcb84; }
@@ -408,7 +399,6 @@ input::placeholder { color:var(--muted); opacity:1; }
 #matching-firm { background:#373a59; }
 #matching-firm .links { padding-bottom:.5rem; }
 @media(max-width:680px) {
- .intro { gap:.45rem; }
  .sample { font-size:.91rem; }
  .sample .number { font-size:1.42rem; }
  .sample .bar { margin:.4rem 0; }
@@ -416,14 +406,7 @@ input::placeholder { color:var(--muted); opacity:1; }
  .filters { padding:.6rem; }
  #suggestions { gap:.4rem; }
 }
-@media print {
- :root { color-scheme:light; --ink:#111; --teal:#222; --muted:#444; --panel:#fff; --paper:#fff; }
- .hero,.sample,.filters,.metric,.comp th { background:white; color:black; }
- .eyebrow,.code,.sample small,.sample a,.sample .number { color:black; }
-}
-
 @media(max-width:680px) {
- body:has(#catalog-filter:not([hidden])) .sample { display:none; }
  #products { padding-top:.5rem; }
  .filters label,.filters label.compact { flex-basis:100%; }
  .filters button { padding:.32rem .65rem; }
@@ -572,3 +555,181 @@ input::placeholder { color:var(--muted); opacity:1; }
 .origin-example p {margin:.25rem 0;color:var(--muted)}
 .origin-example a {font-weight:650}
 .value-note {flex-basis:100%;font-size:.93rem;color:var(--muted)}
+
+/* Import Trail. The search desk and origin view share a harbour panorama. */
+.top {
+  min-height:3.6rem;
+  padding-block:.48rem;
+  color:#fffbed;
+}
+header {background:#102f40;border:none}
+.top nav {font-size:.91rem;font-weight:570}
+.top a {color:inherit;text-decoration:none}
+.top nav a:hover,.top nav a:focus-visible {color:#ffca76;text-decoration:underline}
+.top .brand {font:760 1.43rem/1.1 system-ui,sans-serif;letter-spacing:-.045em}
+.top .brand img {width:2rem;height:2rem}
+.wrap {max-width:78rem;padding-inline:clamp(1rem,3vw,2.75rem)}
+.hero {
+  background:#113747;
+  border-bottom:4px solid #ea653b;
+  padding-block:1.35rem;
+}
+.hero h1 {font:760 clamp(1.9rem,3.6vw,3.3rem)/1.08 system-ui,sans-serif;letter-spacing:-.045em}
+.summary {margin:.85rem 0}
+.metric,.filters,.comp th,.list-picker,.how,.notice,#matching-firm {background:#184451}
+.summary .metric:hover,.ranking a:hover {background:#205463}
+.ranking i {background:linear-gradient(to right,#8cdecd var(--share),#39616e var(--share))}
+body:has(.dock,.shares) {
+  color-scheme:light;
+  --ink:#102f40;--panel:#fffef8;--paper:#f9f7ee;--rule:#c5d2cc;--muted:#435d66;--teal:#006569;
+  color:var(--ink);
+  background:var(--paper);
+}
+body:has(.dock,.shares) :focus-visible {outline-color:#ce481e}
+.dock {
+  background:linear-gradient(90deg, #e8efe2 0%, #e5efe2 38%, #c2e3dc 90%);
+  border-bottom:5px solid #102f40;
+}
+.dock .wrap {
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  min-height:clamp(13.6rem,24vw,16.5rem);
+  padding-block:1.4rem;
+  background:url(./origin-share/harbour.svg) bottom right / 56% auto no-repeat;
+}
+.dock .wrap>* {max-width:45%;margin:0}
+.dock h1,.quay h1 {
+  font:820 clamp(2.05rem,3.9vw,3.55rem)/1.015 system-ui,sans-serif;
+  text-wrap:balance;
+  letter-spacing:-.054em;
+}
+.dock .wrap h1 {margin:.55rem 0 .65rem}
+.dock .eyebrow,.quay .eyebrow,.code,.sample small {
+  color:#8d361e;
+  font:750 .82rem/1.4 ui-monospace,monospace;
+  letter-spacing:.075em;
+  text-transform:uppercase;
+}
+.dock p:last-child {font-size:clamp(1rem,1.26vw,1.1rem);line-height:1.42}
+.directory-port h1 {font-size:clamp(2rem,3.2vw,2.9rem)}
+.directory-port .wrap p:last-of-type {font-size:1rem}
+body:has(.dock) h2,.shares h2,.shares h3 {
+  font-family:system-ui,sans-serif;
+  font-weight:750;
+  letter-spacing:-.037em;
+}
+#products {padding-top:1rem}
+#products h2 {font-size:1.4rem;margin-top:0}
+#catalog-filter,#pickers {
+  padding:1rem 1.15rem 1.15rem;
+  border:none;
+  border-left:.38rem solid #ea653b;
+  border-radius:2px;
+  color:#fffbed;
+  background:#102f40;
+}
+#catalog-filter input,#catalog-filter select,#catalog-filter button {
+  border:1px solid #c4d2d3;
+  border-radius:.2rem;
+  font-weight:500;
+  background:#fffef8;
+  text-overflow:ellipsis;
+}
+#catalog-filter input {padding-left:2.6rem;
+  background:#fffef8 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cg fill='none' stroke='%23006569' stroke-width='2.2'%3E%3Ccircle cx='9' cy='9' r='6.5'/%3E%3Cpath d='M14 14l6 6'/%3E%3C/g%3E%3C/svg%3E") .7rem center/1.32rem no-repeat;
+}
+#catalog-filter button {color:white;background:transparent;border-color:#a9c8c5;font-size:.94rem}
+#catalog-filter button:hover {background:#265868}
+#catalog-filter :focus-visible,#pickers :focus-visible {outline:3px solid #ffc86f;outline-offset:2px}
+#suggestions {gap:.35rem .5rem;margin-top:.85rem}
+#suggestions span {font-size:.93rem;font-weight:700;margin-right:.2rem}
+#suggestions button,#more,#show-results,#edit-filters {
+  width:auto;min-height:2.6rem;padding:.46rem .75rem;
+  font-size:.93rem;cursor:pointer;
+  border:1px solid #80a7a2;
+  color:#075a60;
+  background:#f4f8ee;
+  font-weight:650;
+  border-radius:3px;
+}
+#suggestions button:hover,#more:hover,#show-results:hover,#edit-filters:hover {
+  background:#d9ece5;border-color:#075a60;
+}
+#show-results,#edit-filters {margin:.55rem 0}
+#edit-filters {margin:1rem auto 0}
+.manifest-status {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 .6rem;margin-block:.25rem}
+.manifest-status #search-status {color:#005959;flex:1 1 23rem}
+#matches .product:focus-visible,#catalog-filter input {scroll-margin-block:5rem}
+#matches .product:focus-visible {outline-color:#be3d17}
+.product {border-radius:2px;border-top:3px solid #237c7b;overflow-wrap:anywhere}
+.product:hover,#matches .product:hover {background:#eef6ef;border-color:#237c7b}
+.product:focus-visible {border-color:#237c7b}
+.product b {line-height:1.35;font-size:1.09rem}
+#matches .values-only {border-top-color:#de6b36}
+.origin-count,#matches .reason {color:#075a60}
+#matches .reason {border-top:1px solid var(--rule);padding-top:.55rem}
+#browse {display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 1.2rem;margin:1rem 0}
+#browse p {margin:.15rem 0}
+#browse a,.guide a,.directory summary {font-weight:640}
+.port-notes {display:grid;grid-template-columns:1.35fr 1fr;gap:1.8rem;align-items:center;border-top:1px solid var(--rule);padding-top:1.15rem}
+.guide {min-width:0}
+.guide p {margin:0 0 .25rem;color:var(--muted);font-size:.94rem}
+.sample {
+  padding:1.05rem 1.28rem;
+  border:1px solid #c7baa0;
+  border-left:.3rem solid #e86534;
+  border-radius:0;
+  background:#f4ebda;
+  color:var(--ink);
+}
+.sample .number {font:760 clamp(1.55rem,2vw,1.85rem)/1.3 system-ui,sans-serif;letter-spacing:-.035em;color:var(--ink)}
+.sample a {color:#00555d}
+.sample p {margin:.35rem 0;font-size:.95rem}
+.sample .bar {height:8px;border-radius:0;background:#e1d4b6;margin:.5rem 0}
+.sample .bar i {background:#c74924}
+.origin-example {border-radius:2px;border-left-color:#237c7b}
+#directory details[open] {padding-inline:1rem;background:var(--panel)}
+#directory summary {font-size:1.02rem;cursor:pointer;color:var(--teal)}
+#directory ul {padding-inline-start:1.25rem;margin-top:0;columns:23rem;column-gap:2.5rem}
+#directory li {break-inside:avoid}
+@media (max-width:64rem) {
+  .dock .wrap {background-size:53% auto}
+  .dock .wrap>* {max-width:48%}
+  .top {gap:.45rem 1rem}
+  .top nav {gap:.35rem 1rem}
+}
+@media (max-width:48rem) {
+  .dock .wrap {padding-block:1rem;min-height:0}
+  .dock h1,.directory-port h1 {font-size:clamp(1.75rem,4.2vw,2rem)}
+  .dock p:last-child {font-size:.96rem}
+  .top nav {font-size:.84rem;gap:.25rem .8rem}
+  .top .brand {font-size:1.22rem}
+  .top .brand img {width:26px;height:26px}
+  .port-notes {grid-template-columns:minmax(0,1fr);gap:1rem}
+  #catalog-filter {padding:.7rem}
+}
+@media (max-width:37rem) {
+  .dock .wrap {padding-bottom:.92rem;background-position:right 60%;background-size:47% auto}
+  .dock .wrap h1 {max-width:55%;margin:.36rem 0 .45rem;font-size:clamp(1.5rem,5.95vw,2rem);line-height:1.03}
+  .dock .wrap .eyebrow {font-size:.7rem;max-width:none}
+  .dock .wrap p:last-child {max-width:53%;font-size:.86rem}
+  .directory-port .wrap p:last-of-type {max-width:100%;font-size:.89rem}
+  .directory-port .wrap {background-position:right .2rem top .29rem;background-size:39% auto}
+  .directory-port .wrap .eyebrow {max-width:60%}
+  .directory-port .wrap cc-notice {max-width:100%}
+  #products {padding-top:.7rem}
+  #catalog-filter {border-left:0;border-top:.22rem solid #e86534;padding:.6rem}
+  #catalog-filter input {font-size:1rem}
+  #catalog-filter button {width:100%}
+  .manifest-status #search-status {margin-bottom:.2rem}
+  #show-results {margin: .25rem 0 .6rem}
+  .sample small {font-size:.76rem}
+  #suggestions button {padding:.45rem .56rem;font-size:.9rem}
+}
+@media print {
+ :root { color-scheme:light; --ink:#111; --teal:#222; --muted:#444; --panel:#fff; --paper:#fff; }
+ .hero,.sample,.filters,.metric,.comp th,#catalog-filter,#pickers { background:white; color:black; }
+ .eyebrow,.code,.sample small,.sample a,.sample .number,.top { color:black; }
+ #show-results,#edit-filters,#suggestions {display:none}
+}

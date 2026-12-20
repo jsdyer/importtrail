@@ -129,6 +129,15 @@ def main():
                         search.wait_for(state='visible')
                         box=search.bounding_box()
                         assert 0 <= box['y'] and box['y'] + box['height'] <= height, (width,height,box)
+                        assert page.locator('#show-results').is_hidden()
+                        page.get_by_role('button',name='Coffee from Brazil').click()
+                        page.locator('#show-results').click()
+                        assert page.locator('#matches a:focus').get_attribute('data-code')=='090111'
+                        saved=page.url
+                        page.locator('#edit-filters').click()
+                        assert page.locator('#catalog-filter input:focus').count()==1 and page.url==saved
+                        page.get_by_role('button',name='Clear filters').click()
+                        assert page.locator('#edit-filters').is_hidden()
                         search.fill('nothing-matches-xyz')
                         page.locator('#search-status').get_by_text('No matches',exact=False).wait_for()
                         search.fill(listing[0])
