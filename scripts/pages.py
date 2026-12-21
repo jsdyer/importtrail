@@ -24,6 +24,29 @@ def route(code, year, latest):
     return path if year == latest else path + year + '/'
 
 
+def report_title(name, code, year):
+    # Keep the edition and code visible even when a long classification gets clipped.
+    title = f'{name} importers in Canada, {year} (HS {code})'
+    if len(title) > 60:
+        title = f'HS {code} · {year} Canadian importers of {name}'
+    return title + ' · CoolCode'
+
+
+def neighbouring_reports(products):
+    """Adjacent HS codes in the same chapter, using only records for this year."""
+    chapters = defaultdict(list)
+    for code in sorted(products):
+        years = products[code]['years']
+        for year in years:
+            chapters[year, code[:2]].append((code, route(code, year, max(years))))
+    nearby = {}
+    for (year, _), rows in chapters.items():
+        for index, (code, _) in enumerate(rows):
+            start = max(0, min(index - 2, len(rows) - 5))
+            nearby[code, year] = [(c, path) for c, path in rows[start:start+5] if c != code]
+    return nearby
+
+
 def section(title, contents, anchor=''):
     identifier = f' id="{anchor}"' if anchor else ''
     return f'<section class="section"{identifier}><div class="wrap"><h2>{title}</h2>{contents}</div></section>'
@@ -268,7 +291,7 @@ Each row includes the groups above it. The last row covers all importers, includ
 <tbody>{body}</tbody></table>''', 'concentration')
 
 
-def profile(code, year, product, labels, meta, root, export_examples=None, trade=None):
+def profile(code, year, product, labels, meta, root, export_examples=None, trade=None, nearby=()):
     export_examples = export_examples or {}
     name, sector = labels[code]
     years = product['years']
@@ -287,8 +310,13 @@ def profile(code, year, product, labels, meta, root, export_examples=None, trade
                     f'Compare origins by value · CAD ${trade[1]:,} total →</a>')
         if trade[3]['value'] is not None and trade[1] != trade[3]['value']:
             by_value += '<span class="value-note">Statistics Canada and ISED publish different totals for this year. Each share uses its own source.</span>'
-    hero = f'''<section class="hero"><div class="wrap"><p class="eyebrow">{escape(sector)} · HS {code} · Trade year {year}</p>
-<h1>Canadian importers of {escape(name)}</h1><p>{classification} · {escape(capture['description'])}</p>
+    related = ''
+    if nearby:
+        links = ''.join(f'<li>{link(root+path, "HS "+c+" · "+labels[c][0])}</li>' for c,path in nearby)
+        related = section(f'Other products in HS chapter {code[:2]} · {year}',
+                          f'<ul class="source-list">{links}</ul>', 'related')
+    hero = f'''<section class="hero"><div class="wrap"><h1><span class="eyebrow">{escape(sector)} · HS {code} · Trade year {year}</span>
+Canadian importers of {escape(name)}</h1><p>{classification} · {escape(capture['description'])}</p>
 <div class="summary"><a class="metric" href="#national"><b>{national:,}</b>National entries</a>
 <a class="metric" href="#origins"><b>{origins:,}</b>Published origins</a></div>
 <nav class="years" aria-label="Trade year"><span>Trade year</span>{switch}</nav>
@@ -296,7 +324,7 @@ def profile(code, year, product, labels, meta, root, export_examples=None, trade
 <label>Which list do you want?<select id="list-choice"></select></label>
 <a class="primary" id="read-list" href="#national">See importers ↓</a>
 <a id="compare-list" href="#compare" hidden>Compare years →</a></div><p class="links">
-{link('#national','National importer list')} {link('#origin-chart' if origins else '#origins','Compare list sizes')} {link('#concentration','ISED importer shares') if bands else ''} {by_value}</p></div></section>'''
+{link('#national','National importer list')} {link('#origin-chart' if origins else '#origins','Compare list sizes')} {link('#concentration','ISED importer shares') if bands else ''} {by_value} {link('#related','Other products in this chapter') if nearby else ''}</p></div></section>'''
     # A six-digit commodity code is only a starting point in the tariff.
     paths = [link('https://coolcode.ca/dutycheck/?q='+code, 'Find HS '+code+' in Duty Check →')]
     if code in export_examples:
@@ -317,9 +345,6 @@ def profile(code, year, product, labels, meta, root, export_examples=None, trade
     sources.append(link(root+'data/editions.json', 'Workbook row counts and checksums'))
     source_list = '<ul class="source-list">'+''.join('<li>'+s+'</li>' for s in sources)+'</ul>'
     context = [link(root+'records/','All Canadian importer reports'), link(root+'#highlights','Explore importer highlights')]
-    from itertools import islice
-    nearby = ((c,n) for c,(n,s) in labels.items() if c[:4]==code[:4] and c!=code)
-    context += [link(root+'records/hs-'+c+'/',n) for c,n in islice(nearby,4)]
     if code.startswith('0901') or code=='851671':
         context.append(link(MAPLE, 'Maple Label · Québec coffee and cheese claims'))
     context.append(link(root+'customs-security/','How much security must an importer post for release before payment?'))
@@ -331,4 +356,4 @@ def profile(code, year, product, labels, meta, root, export_examples=None, trade
              f'Contains information licensed under the {link(OGL,"Open Government Licence – Canada")}.</p>')
     return (hero + comparison + '<div class="wrap">'+tools+'</div>' + origin_chart(capture,year,code,name) + concentration_table(bands) + section('National importer list',national_table(capture),'national')
             + section('Importers by country of origin',origin_lists(capture),'origins') + section('Sources and downloads',notes+source_list,'sources')
-            + section('Explore more', '<div class="links">'+' '.join(context)+'</div>'))
+            + related + section('Explore more', '<div class="links">'+' '.join(context)+'</div>'))

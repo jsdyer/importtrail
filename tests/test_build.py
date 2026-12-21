@@ -12,7 +12,7 @@ from xml.etree import ElementTree
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'scripts'), str(ROOT/'collectors')]
 from build import build, load
-from pages import BASE, overview, profile, route, search_indexes, embedded
+from pages import BASE, overview, profile, route, search_indexes, embedded, neighbouring_reports
 from catalogue import pack, expand
 from refresh import extract, FILES
 
@@ -27,16 +27,44 @@ class ImportTrailTests(unittest.TestCase):
         locs = [n.text for n in ElementTree.parse(self.dist/'sitemap.xml').findall('./{*}url/{*}loc')]
         self.assertEqual(len(locs),self.status['product_year_count']+3)
         self.assertEqual(len(locs),len(set(locs)))
+        titles, headings = set(), set()
         for url in locs:
             self.assertTrue(url.startswith(BASE+'records/') or url in (BASE+'customs-security/',BASE+'origin-share/'))
             page=(self.dist/url.removeprefix(BASE)/'index.html').read_text()
             self.assertIn(f'rel="canonical" href="{url}"', page)
             self.assertEqual(page.count('<h1>'),1)
+            titles.add(re.search(r'<title>(.*?)</title>', page)[1])
+            headings.add(re.search(r'<h1>(.*?)</h1>', page, re.S)[1])
             # The hub bundles its shared finder into this script on every ordinary page.
             self.assertIn('/assets/tool-metrics.js', page)
+        self.assertEqual(len(titles), len(locs))
+        self.assertEqual(len(headings), len(locs))
         home=(self.dist/'index.html').read_text()
         self.assertIn('"@type": "Dataset"',home)
         self.assertIn('https://coolcode.ca/maplelabel/records/quebec-cheese-and-coffee/', home)
+
+    def test_related_reports_keep_the_selected_edition(self):
+        by_path = {route(code, year, max(item['years'])): (code, year)
+                   for code, item in self.products.items() for year in item['years']}
+        links = neighbouring_reports(self.products)
+        self.assertEqual(set(by_path.values()), set(links))
+        for (code, year), targets in links.items():
+            self.assertLessEqual(len(targets), 4)
+            for sibling, path in targets:
+                self.assertEqual(by_path[path], (sibling, year))
+                self.assertEqual(code[:2], sibling[:2])
+                self.assertNotEqual(code, sibling)
+        # The latest report for a neighbour can be older or newer than this one's.
+        products = {code: {'years': dict.fromkeys(yr)} for code, yr in [
+            ('990001', ['2023']), ('990002', ['2023', '2025']),
+            ('990003', ['2025']), ('980001', ['2023'])]}
+        links = neighbouring_reports(products)
+        self.assertEqual(links['990001','2023'], [('990002','records/hs-990002/2023/')])
+        self.assertEqual(links['990002','2023'], [('990001','records/hs-990001/')])
+        self.assertEqual(links['980001','2023'], [])
+        page = (self.dist/'records/hs-090111/2023/index.html').read_text()
+        self.assertIn('href="../../../records/hs-090121/2023/">HS 090121', page)
+        self.assertIn('HS 090111 · Trade year 2023', page)
 
     def test_independent_lists_and_value_groups(self):
         from pages import highlights

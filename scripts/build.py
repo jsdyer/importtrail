@@ -14,7 +14,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"collectors"))
 from catalogue import expand
 
-from pages import BASE, OGL, embedded, overview, profile, route, search_indexes
+from pages import BASE, OGL, embedded, neighbouring_reports, overview, profile, report_title, route, search_indexes
 from search_metadata import add_search_metadata
 import origin_pages
 
@@ -146,6 +146,7 @@ def build(root=ROOT):
         write('records/','Canadian importer reports by product and trade year · Import Trail',
               f'Browse {len(products)} Canadian importer product reports by sector and HS code, including published company and origin lists.',
               overview(meta,products,labels,'../',directory=True,value_years=value_years))
+        nearby = neighbouring_reports(products)
         for code, product in products.items():
             (stage/'data/products'/f'{code}.json').write_text(json.dumps(product,ensure_ascii=False,separators=(',',':'))+'\n',encoding='utf-8')
             name = labels[code][0]
@@ -153,9 +154,9 @@ def build(root=ROOT):
                 path = route(code, year, max(product['years']))
                 desc = (f'ISED’s {year} report for {name.lower()} (HS {code}) contains {len(capture["national"])} published national '
                         f'entries and lists for {len(capture["origins"])} origins. Browse companies and business locations.')
-                write(path, f'{name} importers in Canada, {year} (HS {code}) · Import Trail', desc,
+                write(path, report_title(name, code, year), desc,
                       profile(code,year,product,labels,meta,'../'*path.count('/'),browse.get('exports',{}).get(year,{}),
-                              shares.get(code[:4],{}).get(code,{}).get(year)))
+                              shares.get(code[:4],{}).get(code,{}).get(year), nearby[code, year]))
         sitemap = ElementTree.Element('urlset',xmlns='http://www.sitemaps.org/schemas/sitemap/0.9')
         for url in urls:
             ElementTree.SubElement(ElementTree.SubElement(sitemap,'url'),'loc').text=url

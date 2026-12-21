@@ -574,6 +574,7 @@ header {background:#102f40;border:none}
   border-bottom:4px solid #ea653b;
   padding-block:1.35rem;
 }
+.hero h1 .eyebrow {display:block;margin-bottom:.5rem}
 .hero h1 {font:760 clamp(1.9rem,3.6vw,3.3rem)/1.08 system-ui,sans-serif;letter-spacing:-.045em}
 .summary {margin:.85rem 0}
 .metric,.filters,.comp th,.list-picker,.how,.notice,#matching-firm {background:#184451}

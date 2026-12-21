@@ -192,6 +192,11 @@ def main():
                     assert f'/{prior}/' in page.url and prior in page.locator('.years strong').inner_text()
                     assert 'Canadian importers' in page.locator('h1').inner_text()
                     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                    if prior == '2023':
+                        page.locator('a[href="#related"]').click()
+                        page.locator('#related a[href*="hs-090121/"]').click()
+                        assert 'HS 090121 · Trade year 2023' in page.locator('h1').text_content()
+                        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
                     if js and '2023' in coffee and '2024' in coffee:
                         page.goto(base+'records/hs-090111/?from=2023&to=2024&origin=Brazil#compare')
                         page.wait_for_selector('.comparison-rows li')
