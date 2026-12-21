@@ -1,0 +1,103 @@
+.history {
+  padding-block:1rem 2rem;
+  font-variant-numeric:tabular-nums;
+}
+.history .quay {
+  padding-block:.4rem 1.45rem;
+  background:url(./harbour.svg) right bottom/34% auto no-repeat;
+  border-bottom:.3rem solid var(--ink);
+}
+.history .quay h1 {
+  max-width:65%;
+  margin:0;
+  font-size:clamp(2rem,4.3vw,3.35rem);
+}
+.history section {
+  padding-block:1.6rem;
+  border-bottom:1px solid var(--rule);
+}
+.history h2 {font-size:clamp(1.35rem,2.5vw,1.65rem);margin-top:0;text-wrap:balance}
+.history p {margin:.5rem 0;max-width:76ch}
+.manifest,.partners,.ledgers {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:1.4rem;
+}
+.manifest {grid-template-columns:1.12fr 1fr;align-items:center}
+.manifest .intro {
+  font:590 clamp(1.32rem,2.2vw,1.7rem)/1.24 Georgia,serif;
+  letter-spacing:-.018em;
+  margin-top:0;
+}
+.manifest .explore {
+  display:inline-block;
+  text-decoration:none;
+  background:#005d61;
+  color:white;
+  font-weight:650;
+  border-radius:.2rem;
+  padding:.65rem .9rem;
+  margin-top:.55rem;
+}
+.manifest .explore:hover {background:#034449;text-decoration:underline}
+.manifest>div:last-child {
+  background:#102f40;
+  border-left:.36rem solid #ea653b;
+  color:#fffbed;
+  border-radius:.2rem;
+  padding:clamp(.85rem,2vw,1.3rem);
+}
+.manifest h2 {margin:0;font-size:1.3rem}
+.manifest h2+p {font-size:.88rem;color:#cce4e0;margin:.2rem 0 .5rem}
+.leaders a {
+  display:grid;
+  grid-template-columns:max-content 1fr max-content;
+  align-items:baseline;
+  gap:.32rem .65rem;
+  padding-block:.38rem;
+  color:#fffbed;
+  font-size:.95rem;
+  text-decoration:none;
+}
+.leaders a:hover span:first-of-type {text-decoration:underline}
+.leaders b {font-family:ui-monospace,monospace;color:#a0ddd5}
+.leaders .rail {grid-column:1/-1;background:#39606a}
+.leaders i {display:block;background:#7cd7c5;height:.5rem}
+.leaders a:first-child strong {color:#ffca76}
+.leaders a:first-child i {background:#ffca76}
+.partners,.ledgers {margin-top:1rem}
+.partners>div {padding:.9rem 1.15rem;background:#e5eee8;border-top:.21rem solid #167e7b}
+.partners h3 {margin-top:0}
+.ledgers table {
+  width:100%;
+  text-align:right;
+  background:var(--panel);
+  border-collapse:collapse;
+  line-height:1.3;
+}
+.ledgers caption {
+  color:white;
+  background:#184451;
+  font-weight:720;
+  text-align:left;
+  padding:.55rem .7rem;
+}
+.ledgers th,.ledgers td {padding:.58rem .68rem;border-bottom:1px solid var(--rule)}
+.ledgers th:first-child {text-align:left}
+.ledgers thead th {font-size:.9rem;color:var(--muted)}
+.ledgers tfoot {background:#e5eee8;font-weight:650}
+.history .evidence {font-size:.95rem;color:var(--muted)}
+.history .evidence h2 {color:var(--ink)}
+.history nav {padding-block:1rem}
+@media (max-width:50rem) {
+  .manifest,.ledgers,.partners {grid-template-columns:1fr;gap:1.05rem}
+  .history section {padding-block:1.15rem}
+}
+@media (max-width:34rem) {
+  .history .quay h1 {font-size:clamp(1.6rem,6vw,2rem)}
+  .history .quay {padding-block:0 .75rem}
+  .history .eyebrow {font-size:.75rem}
+  .ledgers table,.ledgers thead th {font-size:.86rem}
+  .ledgers th,.ledgers td {padding:.62rem .25rem}
+  .ledgers td {white-space:nowrap}
+}

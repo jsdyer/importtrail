@@ -39,6 +39,16 @@ def check_security(page,base,js=True):
 
 def check_shares(page,base,js,width,shots):
     url=base+'origin-share/'
+    page.goto(url)
+    page.locator('#histories a[href*="080222"]').click()
+    assert 'shelled hazelnuts' in page.inner_text('h1')
+    assert page.locator('.ledgers table').count()>=4
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    if js:
+        page.locator('.partners a').first.click()
+        page.wait_for_selector('#answer')
+        assert page.input_value('#product')=='080222'
+        assert page.input_value('#origin')=='US'
     page.goto(url+'?code=090111&origin=Brazil&year=2025&from=2022')
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     if not js:
@@ -115,6 +125,8 @@ def main():
                     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
                     if page.locator('#highlights a').count():
                         page.locator('#highlights a').first.click()
+                        # Wait for the new document to resolve the fragment before counting it.
+                        page.locator(':target').first.wait_for(state='attached')
                         assert page.locator(':target').count() == 1
                         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
                         page.goto(base)

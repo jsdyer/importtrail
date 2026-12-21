@@ -1,0 +1,42 @@
+[
+  {
+    "code": "030541",
+    "slug": "smoked-salmon",
+    "product": "Smoked salmon",
+    "definition": "Salmon,smoked,Pacific,Atlantic & Danube,including fillets,o/t edible fish offal",
+    "scope": "The code covers smoked Pacific, Atlantic and Danube salmon, including fillets. It excludes edible fish offal. A recorded origin alone cannot tell you where the fish was caught or raised.",
+    "question": "How close were Poland and Chile?",
+    "measure": "gap",
+    "compare": ["PL", "CL"]
+  },
+  {
+    "code": "080222",
+    "slug": "shelled-hazelnuts",
+    "product": "Shelled hazelnuts",
+    "definition": "Hazelnuts or filberts, fresh or dried, shelled or peeled",
+    "scope": "Filberts are included. The code covers fresh or dried nuts that are shelled or peeled. Hazelnuts still in their shells have a different code.",
+    "question": "Did imports from the US move with the Canadian total?",
+    "measure": "total",
+    "compare": ["US", "CL"]
+  },
+  {
+    "code": "271111",
+    "slug": "liquefied-natural-gas",
+    "product": "Liquefied natural gas (LNG)",
+    "definition": "Natural gas, liquefied",
+    "scope": "This series covers natural gas in liquefied form. It excludes gas imported in gaseous form.",
+    "question": "How did Peru’s share compare with its dollar value?",
+    "measure": "total",
+    "compare": ["PE", "TT"]
+  },
+  {
+    "code": "902150",
+    "slug": "heart-pacemakers",
+    "product": "Heart pacemakers",
+    "definition": "Pacemakers for stimulating heart muscles, o/t parts and accessories",
+    "scope": "This code covers heart pacemakers and excludes parts and accessories. The trade data do not distinguish brands or tell us how many devices were used in Canada.",
+    "question": "How did the gap between Switzerland and Ireland change?",
+    "measure": "gap",
+    "compare": ["CH", "IE"]
+  }
+]

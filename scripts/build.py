@@ -17,6 +17,7 @@ from catalogue import expand
 from pages import BASE, OGL, embedded, neighbouring_reports, overview, profile, report_title, route, search_indexes
 from search_metadata import add_search_metadata
 import origin_pages
+import origin_histories
 
 ROOT = Path(__file__).resolve().parents[1]
 SLUG = re.compile(r'[a-z0-9][a-z0-9-]*')
@@ -115,11 +116,15 @@ def build(root=ROOT):
                 if path in ('customs-security/', 'origin-share/'):
                     trail[1].update(name=title,item=url)
                 elif path!='records/':
+                    if path.startswith('origin-share/'):
+                        trail[1].update(name='Origin shares',item=BASE+'origin-share/')
                     trail.append({'@type':'ListItem','position':3,'name':title,'item':url})
                 crumbs = {'@context':'https://schema.org','@type':'BreadcrumbList','itemListElement':trail}
                 head += f'<script type="application/ld+json">{embedded(crumbs)}</script>'
             else:
                 head = ''
+            if path.startswith('origin-share/') and path != 'origin-share/':
+                head += '<link rel="stylesheet" href="../histories.css">'
             page = frame.substitute(title=escape(title),description=escape(description),root=prefix,body=body,head=head)
             if not path:
                 dataset = {'@type':'Dataset','@id':BASE+'#dataset','name':'Canadian Importers Database product listings in Import Trail',
@@ -137,9 +142,15 @@ def build(root=ROOT):
         write('', 'Find Canadian importers by product, origin or company · Import Trail', tool['description'],
               overview(meta,products,labels,'./',featured=browse['featured'],value_years=value_years,
                        origin_example=origin_pages.example_panel(shares,share_index,'./')))
+        histories = origin_histories.read_profiles(root)
+        history_links = ('<nav class="presets" id="histories" aria-label="Import histories"><strong>Import histories</strong>'
+                         + origin_histories.links(histories,'./') + '</nav>')
         write('origin-share/','Canadian imports by country of origin and product · Import Trail',
               'Compare annual Canadian imports by origin and HS6 code in Canadian dollars. See the leading origins, percentage point changes and all-origin total for each year.',
-              origin_pages.body(root,share_index,shares))
+              origin_pages.body(root,share_index,shares).replace('[[histories]]',history_links))
+        for spec in histories:
+            write('origin-share/'+origin_histories.path(spec),
+                  *origin_histories.history(spec,histories,shares,share_index,totals))
         write('customs-security/','Canadian customs bond or deposit? CARM security calculator',
               'Compare a cash deposit with written security for release before payment in Canada. Change 12 monthly balances to see the $5,000 minimum and $10 million cap.',
               (root/'web/customs-security/content.html').read_text(encoding='utf-8'))

@@ -1,6 +1,7 @@
 import csv
 import gzip
 from hashlib import sha256
+from html import escape
 import json
 from pathlib import Path
 import re
@@ -12,6 +13,7 @@ from xml.etree import ElementTree
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'scripts'), str(ROOT/'collectors')]
 from build import build, load
+import origin_histories
 from pages import BASE, overview, profile, route, search_indexes, embedded, neighbouring_reports
 from catalogue import pack, expand
 from refresh import extract, FILES
@@ -25,11 +27,13 @@ class ImportTrailTests(unittest.TestCase):
 
     def test_sitemap_contains_only_published_results_with_unique_canonicals(self):
         locs = [n.text for n in ElementTree.parse(self.dist/'sitemap.xml').findall('./{*}url/{*}loc')]
-        self.assertEqual(len(locs),self.status['product_year_count']+3)
+        histories = {BASE+'origin-share/'+origin_histories.path(p) for p in origin_histories.read_profiles(ROOT)}
+        self.assertLessEqual(histories, set(locs))
+        self.assertEqual(len(locs),self.status['product_year_count']+3+len(histories))
         self.assertEqual(len(locs),len(set(locs)))
         titles, headings = set(), set()
         for url in locs:
-            self.assertTrue(url.startswith(BASE+'records/') or url in (BASE+'customs-security/',BASE+'origin-share/'))
+            self.assertTrue(url in histories or url.startswith(BASE+'records/') or url in (BASE+'customs-security/',BASE+'origin-share/'))
             page=(self.dist/url.removeprefix(BASE)/'index.html').read_text()
             self.assertIn(f'rel="canonical" href="{url}"', page)
             self.assertEqual(page.count('<h1>'),1)
@@ -42,6 +46,68 @@ class ImportTrailTests(unittest.TestCase):
         home=(self.dist/'index.html').read_text()
         self.assertIn('"@type": "Dataset"',home)
         self.assertIn('https://coolcode.ca/maplelabel/records/quebec-cheese-and-coffee/', home)
+
+    def test_origin_histories_cover_each_verified_year_and_keep_zeroes(self):
+        profiles = origin_histories.read_profiles(ROOT)
+        directory = self.dist/'origin-share'
+        landing = (directory/'index.html').read_text()
+        years = json.loads((self.dist/'data/origin-status.json').read_text())['years']
+        for p in profiles:
+            code, path = p['code'], origin_histories.path(p)
+            self.assertIn(f'href="./{path}"', landing)
+            report = (directory/path/'index.html').read_text()
+            self.assertIn(escape(p['definition']), report)
+            self.assertEqual(report.count('<table>'), len(years))
+            self.assertIn(f'<link rel="icon" href="../../favicon.svg">', report)
+            self.assertEqual(report.count('/assets/tool-metrics.js'), 1)
+            for other in profiles:
+                if p != other:
+                    self.assertIn('href="../'+origin_histories.path(other)+'"', report)
+            data = json.loads((self.dist/f'data/origins/{code[:4]}.json').read_text())[code]
+            for year, (_, total, amounts, _) in data.items():
+                table = report.split(f'<caption>{year} · Canadian imports</caption>')[1].split('</table>')[0]
+                self.assertIn(f'<td>{total:,}</td><td>100%</td>', table)
+                self.assertIn(years[year]['source'], report)
+                top = sorted(amounts, key=lambda k: (-amounts[k], k))[:3]
+                for k in top:
+                    self.assertIn(f'?code={code}&amp;origin={k}&amp;year={year}', table)
+                    self.assertIn(f'<td>{amounts[k]:,}</td><td>{amounts[k]/total:.1%}</td>', table)
+                self.assertIn(f'<td>{total-sum(amounts[k] for k in top):,}</td>', table)
+
+    def test_another_origin_history_and_changed_coverage(self):
+        extra = dict(code='000123',slug='new-product',product='Beans & rice',definition='C & D',
+                     scope='Scope',question='Question?',measure='gap',compare=['AA','BB'])
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root/'config').mkdir()
+            config = root/'config/origin-histories.json'
+            config.write_text(json.dumps(origin_histories.read_profiles(ROOT)+[extra]))
+            profiles = origin_histories.read_profiles(root)
+            self.assertEqual(profiles[-1], extra)
+            config.write_text(json.dumps(profiles+[extra]))
+            with self.assertRaises(ValueError):
+                origin_histories.read_profiles(root)
+        data = {'2022':['C & D',100,{'AA':60,'BB':30,'CC':10},None],
+                '2023':['C & D',300,{'AA':120,'BB':150,'CC':30},None]}
+        index = {'checked_at':'2024-01-01','years':{y:{'AA':'A','BB':'B','CC':'C'} for y in data}}
+        def render():
+            return origin_histories.history(extra,profiles,{'0001':{'000123':data}},index,
+                                            {y:{'source':'https://example.com/'} for y in index['years']})[2]
+        page = render()
+        self.assertIn('beans &amp; rice', page)
+        self.assertIn('down 20.0 percentage points', page)
+        self.assertIn('rose by C$60', page)
+        self.assertIn('B led the pair by C$30 in 2023', page)
+        data['2023'][0] = 'Redefined'
+        with self.assertRaises(ValueError):
+            render()
+        data['2023'][0] = extra['definition']
+        data['2023'][1] = 299
+        with self.assertRaises(ValueError):
+            render()
+        del data['2023']
+        with self.assertRaises(ValueError):
+            render()
 
     def test_related_reports_keep_the_selected_edition(self):
         by_path = {route(code, year, max(item['years'])): (code, year)
