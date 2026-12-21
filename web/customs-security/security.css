@@ -1,0 +1,108 @@
+/* The chart and both amounts always describe the same twelve balances. */
+.security.wrap {max-width:76rem; padding-block:clamp(1.2rem,3vw,2.4rem) 2rem}
+.security :focus-visible {outline:3px solid #b23e26; outline-offset:3px}
+.security .eyebrow {margin:0 0 .52rem; font:700 .78rem/1.5 var(--mono,monospace); color:#a83a22; letter-spacing:.07em; text-transform:uppercase}
+.security h1,.security h2,.security h3 {font-family:var(--display,system-ui); font-weight:800; line-height:1.16; letter-spacing:-.033em; color:inherit}
+.security h1 {margin:0 0 1.35rem; font-size:clamp(1.9rem,4.2vw,3.05rem); max-width:31ch; text-wrap:balance}
+.security h2 {font-size:clamp(1.25rem,2.2vw,1.62rem); margin:0 0 .8rem}
+.security #lab {padding:0; background:transparent; border:0; scroll-margin-block:1rem}
+.security .example-tip {margin:-.38rem 0 .9rem; color:var(--muted); font-size:.94rem}
+.security .example-tip a {font-weight:700}
+.security .declaration {font-size:.84rem; color:var(--muted)}
+.security .choices {display:grid; grid-template-columns:repeat(4,1fr); margin-bottom:.9rem}
+.security button {margin:0; font-size:.93rem; border:1px solid #9eb3b8; border-radius:.48rem; background:white; color:var(--ink); font-weight:700}
+.security button:hover {background:#e5f2ef; border-color:#006b70}
+.security button[aria-pressed=true],.security #review-amounts {color:white; background:#006b70; border-color:#006b70}
+.security button[aria-pressed=true]::before {content:"✓ " / ""}
+.security #out,.security-basics,.security .terms {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(1rem,3.5vw,3rem)
+}
+.security #out {gap:0; border-radius:.9rem; font-variant-numeric:tabular-nums}
+.security #out h2 {display:flex; align-items:center; justify-content:space-between; gap:.6rem; font-size:1.22rem; margin:0 0 1.35rem}
+.security #out h2 span {font:700 .78rem/1.4 var(--mono,monospace); letter-spacing:.07em}
+.security #out section {padding:clamp(1rem,2.5vw,1.75rem)}
+.ledger {color:#fffdf6; background:#092d45; border-radius:.9rem 0 0 .9rem; display:flex;flex-direction:column}
+.security .levels {display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1.5rem}
+.levels span {display:block;font-size:.86rem;color:#c8e1e9}
+.levels b {font-size:clamp(1.13rem,2vw,1.6rem);letter-spacing:-.025em}
+.security #highest,.security #peak-label {color:#ffba72}
+.security #months {gap:0; margin:auto 0 0; grid-template-columns:repeat(12,minmax(0,1fr)); background:repeating-linear-gradient(0deg,#fff2 0 1px,transparent 1px 25%) top left / 100% 7rem no-repeat}
+.security #months button {position:relative; width:100%; min-width:0; font-size:.81rem; line-height:1.5; color:#deefef; background:none; border:0; padding:0}
+.security #months button>span {display:flex; align-items:end; height:7rem; padding-inline:13%; margin-bottom:.25rem; border-bottom:1px solid #bed4db; background:none}
+.security #months button span span {display:block; width:100%; background:#74ccc3}
+.security #months button span .peak {background:#ffba72}
+.security #months button:hover,.security #months button:focus-visible {background:#fff2; color:white; outline-color:#ffba72; z-index:1}
+.bar-guide {display:flex; flex-wrap:wrap; justify-content:space-between; gap:.3rem .5rem; margin-top:.6rem; color:#c8e1e9; font-size:.8rem}
+.bar-guide b {color:#fff}
+.security-amounts {border-radius:0 .9rem .9rem 0; background:white; border:1px solid var(--rule)}
+.security .options {gap:1rem; grid-template-columns:repeat(2,minmax(0,1fr))}
+.security article {padding:0; color:var(--muted); font-size:.83rem; background:none}
+.security article h3 {margin:0; font:700 .95rem/1.45 var(--sans,system-ui); color:var(--ink); letter-spacing:0}
+.security article strong {font:800 clamp(1.18rem,2.17vw,1.9rem)/1.4 var(--display,system-ui); letter-spacing:-.04em; color:var(--ink)}
+.security .rail {background:#dfebec; height:.53rem; margin:.6rem 0; border-radius:1rem}
+.security .rail i {background:var(--teal)}
+.security #depositBar {background:#bf4926}
+.security #why {font-size:.95rem; margin:1.1rem 0 .5rem; border-top:1px solid var(--rule); padding-top:.9rem}
+.security-method {font-size:.85rem; font-weight:700}
+.security #problem {margin:0; padding:1.3rem; background:#ffebdf; border-radius:.7rem; border-left:.3rem solid #b23e26; color:#8c301a}
+.security #edit-months {background:white; border:1px solid var(--rule); border-radius:.7rem; margin-top:.8rem; padding:0 1rem}
+.security summary {color:#006b70; padding:.96rem 0}
+.security #entry-guide {font-size:.94rem; max-width:85ch; margin:.3rem 0 1rem}
+.security #balances {grid-template-columns:repeat(4,minmax(0,1fr)); gap:.95rem 1.2rem}
+.security #balances label {font-size:.87rem; font-weight:700}
+.security #balances input {margin-top:.28rem; font:400 1rem/1.5 var(--sans,system-ui); border:1px solid #81999e; border-radius:.4rem; color:var(--ink); background:white}
+.security #balances input[aria-invalid=true] {border-color:#a43620; background:#fff3ea}
+.security .check-balances {display:flex; align-items:center; flex-wrap:wrap; gap:.65rem 1rem; margin:1rem 0}
+.security #review-amounts {padding-inline:1rem}
+.security #field-status {font-weight:bold; color:#9a311c}
+.security-basics,.security .terms {margin-top:2rem; padding-top:1.6rem; border-top:1px solid var(--rule)}
+.security .scroll {align-self:start}
+.security table {font-variant-numeric:tabular-nums; border-collapse:collapse; background:white; text-align:right; font-size:.95rem}
+.security table caption {margin-bottom:1rem; font:800 1.2rem/1.35 var(--display,system-ui); letter-spacing:-.025em}
+.security th,.security td {padding:.78rem .65rem;border-bottom:1px solid var(--rule)}
+.security th {background:#092d45;color:white}
+.security tr :first-child {text-align:left}
+.security-review {background:#e4efea; padding:1rem; border-radius:.65rem; margin-top:1rem}
+@media(max-width:58rem) {
+  .security #out,.security-basics,.security .terms {grid-template-columns:minmax(0,1fr)}
+  .ledger {border-radius:.8rem .8rem 0 0}
+  .security-amounts {border-radius:0 0 .8rem .8rem}
+  .security #out h2 {margin-bottom:.75rem}
+  .security .levels {margin-bottom:.8rem}
+  .security #balances {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:42rem) {
+  .security .eyebrow {font-size:.69rem}
+  .security .example-tip {font-size:.84rem;margin-bottom:.75rem}
+  .security h1 {font-size:clamp(1.55rem,6.35vw,2rem);margin-bottom:1rem}
+  .security .choices,.security #balances {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .security .choices button {padding:.3rem; font-size:.85rem}
+  .security .choices {margin-bottom:.65rem}
+  .security #out h2 {font-size:1.04rem;margin-bottom:.65rem}
+  .security #out section {padding:.95rem}
+  .security #months {background-size:100% 4.3rem}
+  .security #months button>span {height:4.3rem}
+  .security #months button {font-size:.73rem}
+  .security .levels span,.bar-guide {font-size:.78rem}
+  .bar-guide {margin-top:.45rem}
+  .bar-guide:has(b:not(:empty)) span {display:none}
+  .security .options {gap:.7rem}
+  .security article {font-size:.78rem}
+  .security article h3 {font-size:.84rem}
+  .security .rail {margin:.45rem 0}
+  .security #why {font-size:.86rem; margin:.75rem 0 .32rem; padding-top:.68rem}
+  .security summary {font-size:.9rem}
+  .security table {font-size:.82rem}
+  .security th,.security td {padding:.65rem .35rem}
+}
+@media(max-width:28rem) {
+  .security #balances {grid-template-columns:minmax(0,1fr); gap:.6rem}
+  .security #balances label {display:grid; grid-template-columns:5rem 1fr; align-items:center}
+  .security #balances input {min-width:0}
+  .security .levels:has(.large) {grid-template-columns:minmax(0,1fr);gap:.32rem}
+}
+@media(max-width:22rem) {
+  .security .options {grid-template-columns:minmax(0,1fr)}
+  .security .choices button {font-size:.78rem}
+  .security #months {margin-inline:-.65rem}
+}

@@ -1,40 +1,67 @@
-<link rel="stylesheet" href="./shares.css">
-<script type="module" src="./shares.mjs"></script>
-<div class="wrap shares">
-<div class="quay"><p class="eyebrow">Canadian imports · [[period]] · Statistics Canada</p>
+<link rel="stylesheet" href="./shares.css?v=3">
+<script type="module" src="./shares.mjs?v=3"></script>
+<div class="wrap shares origin-desk">
+<div class="quay"><p class="eyebrow">Origin shares · [[period]]</p>
 <h1>Where do Canada’s imports come from?</h1>
-<p class="lede">See each country’s share of Canada’s spending on an imported product.</p></div>
-<nav class="presets" aria-label="Examples">[[choices]]</nav>
+<p class="lede">Compare two origins by share or by Canadian dollar value.</p></div>
+<nav class="presets" aria-label="Examples"><strong>Try</strong>[[choices]]</nav>
 <noscript>[[example]] Turn on JavaScript to change the product, year or origin.</noscript>
 <div id="pickers" hidden>
-<div class="pick"><label>Find a product or HS code<input type="search" id="find" autocomplete="off" placeholder="Coffee, apples or 090111"></label>
+<div class="pick"><label>Find a product or HS code<input type="search" id="find" autocomplete="off" spellcheck="false" placeholder="Coffee, apples or 090111"></label>
 <label><span id="product-label">Product · [[count]] codes</span><select id="product"></select></label></div>
 <div class="pick where"><label>Origin<select id="origin"></select></label>
-<label>Compare from<select id="from"></select></label><label>Trade year<select id="to"></select></label></div>
+<label>Compare with<select id="peer"></select></label>
+<label>Start year<select id="from"></select></label><label>Trade year<select id="to"></select></label></div>
 </div>
-<p id="feedback" role="status">Loading import values…</p>
+<p id="feedback" role="status"></p>
 <div id="answer" hidden>
-<div class="story">
-<div><p id="selected"></p><h2 id="headline" aria-live="polite"></h2><p id="math"></p><p id="change"></p></div>
-<div><h3 id="bars-title">Share of Canadian import value</h3><div id="bars"></div><p id="axis"></p></div>
+<div class="story" id="yearly-view">
+<div class="dispatch">
+<p id="selected"></p>
+<div aria-live="polite" aria-atomic="true">
+<h2 id="headline"></h2><p id="math"></p><p id="change"></p>
+<div id="peer-report" hidden><h3 id="peer-headline"></h3><p id="peer-summary"></p></div>
 </div>
-<p id="revision" hidden></p>
-<div class="actions">
-<a id="duty">Check tariff items →</a><a id="companies" hidden></a><button id="download" type="button">Download yearly values · CSV</button><a id="permalink">Link to this view</a>
+<div class="figure-links"><button type="button" id="swap-origin" hidden>Swap origins ⇄</button><a id="year-source">Source ZIP</a></div>
 </div>
-<section><h2 id="other-heading">Other origins</h2>
+<div class="plot">
+<div class="measure"><h3 id="bars-title">Imports by year</h3>
+<div role="group" aria-label="Chart measure"><button type="button" id="share-mode" aria-pressed="true">Share</button><button type="button" id="cad-mode" aria-pressed="false">Value (CAD)</button></div></div>
+<div id="legend"></div>
+<div id="bars" role="group" aria-label="Select trade year"></div>
+<p id="axis"></p>
+</div>
+</div>
+<details id="yearly"><summary>Yearly figures and source files</summary>
+<p>For each year, sum Value in Statistics Canada’s ODPFN015 for the selected HS6 code and origin across all months, provinces and US states. Divide by the same sum across all origins for the share.</p>
+<div id="annual"></div>
+</details>
+<div class="share-actions">
+<button id="copy-view" type="button">Copy comparison link</button><a id="permalink">Link to this view</a>
+<button id="download" type="button">Download all origins · CSV ↓</button>
+<span id="copy-response" role="status"></span>
+</div>
+<section class="origin-rank">
+<h2 id="other-heading">Other origins</h2>
 <p id="context"></p>
 <div id="comparison"></div>
 <button type="button" id="more" hidden></button>
-<p id="residual"></p></section>
-<details><summary>See yearly figures and source files</summary><div id="annual"></div></details>
+<p id="residual"></p>
+</section>
+<section class="links-out">
+<h2>Look up related records</h2>
+<div class="share-actions"><a id="companies" hidden></a><a id="duty">Check tariff items →</a></div>
+<p id="revision" hidden></p>
+</section>
 </div>
+<div class="edition-note"><span>Statistics Canada · Files checked [[checked]]</span>
+<small data-coolcode-commitments>No account or ads · <a href="https://coolcode.ca/about/#our-commitments">How CoolCode works</a></small></div>
 [[histories]]
 <section class="read">
 <h2>What the percentage means</h2>
 <p>Take the Canadian dollar value of this product from one origin and divide by the same year’s total from <strong>every recorded origin</strong>. This includes Canadian goods returning home and any unspecified origin. Country of origin identifies where the goods were produced or last substantially transformed. Prices and product mix can change the shares even if quantities stay level.</p>
 <p>Each comparison uses a single six-digit product code. When the product description changes, we leave the change blank. Missing entries have no calculated share. Import values alone cannot tell us which companies imported the goods, how many shipments arrived or how easy it would be to switch suppliers.</p>
 <p>Statistics Canada’s <a href="https://www150.statcan.gc.ca/n1/pub/71-607-x/71-607-x2021004-eng.htm">Canadian International Merchandise Trade</a> imports, customs basis, Canadian dollars of each year. We sum all twelve months by HS6 and country in ODPFN015. Values must match the HS10 amounts and monthly chapter totals. The company directory uses separately published ISED lists, which can differ in coverage and revision dates. The general merchandise exclusions also apply here.</p>
-<p>Files checked [[checked]] · <a href="../data/origin-status.json">Counts and checksums</a> · <a href="https://www150.statcan.gc.ca/n1/pub/71-607-x/2021004/concepts-eng.htm">Trade concepts</a> · <a href="https://open.canada.ca/data/en/dataset/b1126a07-fd85-4d56-8395-143aba1747a4">2017–22 files</a> · <a href="https://open.canada.ca/data/en/dataset/2909a648-5753-4924-878a-b069392d9cde">2023 onward</a></p>
+<p><a href="../data/origin-status.json">Counts and checksums</a> · <a href="https://www150.statcan.gc.ca/n1/pub/71-607-x/2021004/concepts-eng.htm">Trade concepts</a> · <a href="https://open.canada.ca/data/en/dataset/b1126a07-fd85-4d56-8395-143aba1747a4">2017–22 files</a> · <a href="https://open.canada.ca/data/en/dataset/2909a648-5753-4924-878a-b069392d9cde">2023 onward</a></p>
 <p>Adapted from Statistics Canada. Contains information licensed under the <a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence – Canada</a>. Search text stays in this tab. The site requests a file for the first four digits of your chosen code. Codes, origins and years appear in the shareable address and related links. Duty Check opens a tariff lookup. Confirm the full tariff item and treatment there.</p>
 </section></div>

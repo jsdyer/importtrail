@@ -7,7 +7,15 @@ Open the liquefied natural gas history and compare Peru with the all-origin tota
 
 [Open Import Trail](https://coolcode.ca/importtrail/) · [Browse reports](https://coolcode.ca/importtrail/records/) · [Green coffee beans](https://coolcode.ca/importtrail/records/hs-090111/)
 
+## Find a product or importer
+
+Try [green coffee from Brazil in 2024](https://coolcode.ca/importtrail/?q=090111&year=2024&origin=Brazil). Search by product, HS code, company or city. The trade year determines which sources are available. In years with both sources, use **Importer lists** or **Values only** to filter mixed results. The CSV includes every matching product in the selected view, even beyond the first page. A copied search link includes the query and filters. The browser loads the annual name index only when needed and searches it locally.
+
+Open **Trade preview** to see Canada’s total import value, leading origins and the selected origin’s share. Changing the preview year leaves the directory search intact. A product report has separate searches for the national list and the lists by origin. Its citation and download refer to the whole selected list for the named year. A dollar amount for a country cannot be assigned to a listed firm.
+
 ## Where do Canada’s imports come from?
+
+[Compare green coffee from Brazil and Colombia](https://coolcode.ca/importtrail/origin-share/?code=090111&origin=Brazil&year=2025&from=2022&peer=CO&metric=cad) in Canadian dollars or as shares of the same product’s Canadian import value. Select a year in the chart to inspect the amounts and open that year's source. The comparison link preserves both origins, the period and the unit.
 
 [Compare green coffee from Brazil](https://coolcode.ca/importtrail/origin-share/?code=090111&origin=Brazil&year=2025&from=2022). In 2025, Brazil supplied $527,551,822 of the $2,353,886,830 worth of unroasted, non-decaffeinated coffee Canada imported. Its 22.41% share was up 3.54 percentage points from 2022. The leading alternative, Colombia, supplied $745,056,022. These percentages describe spending, which can shift with prices and product mix. They cannot establish shipment counts, volumes, availability of substitutes or individual companies’ purchases.
 
@@ -24,6 +32,8 @@ The monthly refresh checks every configured archive and records its SHA-256. Cha
 [Compare the origins of Canadian imports](https://coolcode.ca/importtrail/origin-share/#histories). The smoked salmon, shelled hazelnut, liquefied natural gas and heart pacemaker pages use only the verified Statistics Canada customs values. Each chart shows the leading share in each calendar year. To reproduce a row, select the country to open the explorer, check its all-origin total and download the series as CSV. The annual ZIP links lead to the source tables.
 
 ## Customs security
+
+Select a monthly bar to edit its balance and choose **Review amounts** to return to the calculation. With the keyboard, use the arrow keys to move between months, then Enter to edit. Entered amounts stay in the browser.
 
 [Try the CARM calculator](https://coolcode.ca/importtrail/customs-security/). The balances are fictional and stay in the tab. An optional example query accepts steady, rush, small or large. Product values cannot identify a firm’s customs account. The cargo ship favicon also marks the header.
 
@@ -77,6 +87,8 @@ A missing product, lost official description, shorter list or changed identity i
 The scheduled workflow saves validated data and explicitly dispatches the Pages workflow. Pages builds offline from the repository, runs unit and browser checks, and deploys successful main-branch builds. A failed build leaves the previous deployment available. The independent CoolCode watchdog can inspect [source status](https://coolcode.ca/importtrail/data/status.json). Its `checked_at` is the UTC time of the last successful source collection, `latest_year` is the newest observed trade year and `product_count` counts published product profiles. Its `products_by_year` values count profiles by trade year. Their sum is the number of dated reports. The separate weekly schedule guard covers `refresh.yml`.
 
 ## Expand or customize
+
+In the `catalogue` section of `config/browse.json`, set `page_size`, `comparison_size` and `top_origins` to positive integers. Each item in `search_examples` contains a label, a query, an origin name (or an empty string for all origins) and either `product` or `company`. Only years with ISED lists show the company examples. The home page uses the products in `config/origins.json` for its trade examples. It renders the first one as HTML so its figures and source links also work without scripts.
 
 1. Ordinary new product codes need no edit. The collector reads all three workbooks for each of the latest two years, groups listings by code and saves losslessly compressed JSON by year and two-digit chapter in data/chapters/. Inspect one with `xz -dc data/chapters/2024/90.json.xz | python -m json.tool`. Retained years outside the refresh window stay intact. The build derives static pages, per-product JSON downloads, counts, origin charts, search indexes and the child sitemap from those snapshots.
 2. Comparisons appear automatically for codes with at least two retained years. The comparison menu uses the published origins for the selected editions. Optionally add a short product label and sector pair in config/products.json. Use six digits as a string to preserve leading zeroes. Other codes use official descriptions and sector defaults from collectors/catalogue.py. Edit config/browse.json to choose homepage cards or add search synonyms. For Export Neighbours, configure `exports` in that file by year and code, with the destination product key, province code and province name. Verify December year-to-date coverage in Export Neighbours before adding a link. To change the linked findings, edit highlights() in scripts/pages.py. It recalculates the counts and shares from the newest trade year and skips missing groups. Review the wording when changing the examples. Rebuild offline after label changes. A label alone cannot create an importer record.

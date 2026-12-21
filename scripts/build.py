@@ -18,6 +18,7 @@ from pages import BASE, OGL, embedded, neighbouring_reports, overview, profile, 
 from search_metadata import add_search_metadata
 import origin_pages
 import origin_histories
+import port
 
 ROOT = Path(__file__).resolve().parents[1]
 SLUG = re.compile(r'[a-z0-9][a-z0-9-]*')
@@ -62,8 +63,10 @@ def build(root=ROOT):
     with TemporaryDirectory(dir=root) as tmp:
         stage = Path(tmp)/'dist'
         stage.mkdir()
-        for name in ('style.css','app.mjs','model.mjs','compare.mjs','compare-panel.mjs','favicon.svg'):
-            shutil.copyfile(root/'web'/name,stage/name)
+        for pattern in ('*.css', '*.mjs', '*.svg', '*.webp'):
+            for asset in (root/'web').glob(pattern):
+                shutil.copyfile(asset, stage/asset.name)
+        shutil.copytree(root/'web/fonts', stage/'fonts')
         shutil.copytree(root/'web/customs-security',stage/'customs-security')
         (stage/'customs-security/content.html').unlink()
         shutil.copytree(root/'web/origin-share',stage/'origin-share')
@@ -71,7 +74,9 @@ def build(root=ROOT):
         (stage/'data/products').mkdir(parents=True)
         shares, share_index = origin_pages.publish(root,stage/'data',products,labels,browse['aliases'])
         value_years = {}
-        totals = read(stage/'data/origin-status.json')['years']
+        receipt = read(stage/'data/origin-status.json')
+        totals = receipt['years']
+        settings = port.options(browse,share_index,receipt,labels,latest)
         for year, receipt in totals.items():
             values = origin_pages.value_search(year, shares, share_index, labels, browse['aliases'])
             rows = values['rows']
@@ -125,7 +130,18 @@ def build(root=ROOT):
                 head = ''
             if path.startswith('origin-share/') and path != 'origin-share/':
                 head += '<link rel="stylesheet" href="../histories.css">'
+            if path in ('', 'records/'):
+                head += (f'<link rel="stylesheet" href="{prefix}catalog.css?v=1">'
+                         f'<link rel="preload" href="{prefix}harbour.webp" as="image">'
+                         f'<script type="module" src="{prefix}catalog.mjs?v=1"></script>')
+            elif path.startswith('records/hs-'):
+                head += (f'<link rel="stylesheet" href="{prefix}report.css?v=1">'
+                         f'<link rel="stylesheet" href="{prefix}compare.css?v=1">'
+                         f'<script type="module" src="{prefix}report.mjs?v=1"></script>')
             page = frame.substitute(title=escape(title),description=escape(description),root=prefix,body=body,head=head)
+            for nav in ('records/', 'origin-share/', 'customs-security/'):
+                if path.startswith(nav):
+                    page = page.replace(f'href="{prefix}{nav}"', f'href="{prefix}{nav}" aria-current="page"', 1)
             if not path:
                 dataset = {'@type':'Dataset','@id':BASE+'#dataset','name':'Canadian Importers Database product listings in Import Trail',
                            'description':tool['description'],'license':OGL,
@@ -141,7 +157,7 @@ def build(root=ROOT):
 
         write('', 'Find Canadian importers by product, origin or company · Import Trail', tool['description'],
               overview(meta,products,labels,'./',featured=browse['featured'],value_years=value_years,
-                       origin_example=origin_pages.example_panel(shares,share_index,'./')))
+                       origin_example=port.example(shares,share_index,settings),settings=settings))
         histories = origin_histories.read_profiles(root)
         history_links = ('<nav class="presets" id="histories" aria-label="Import histories"><strong>Import histories</strong>'
                          + origin_histories.links(histories,'./') + '</nav>')
@@ -156,7 +172,7 @@ def build(root=ROOT):
               (root/'web/customs-security/content.html').read_text(encoding='utf-8'))
         write('records/','Canadian importer reports by product and trade year · Import Trail',
               f'Browse {len(products)} Canadian importer product reports by sector and HS code, including published company and origin lists.',
-              overview(meta,products,labels,'../',directory=True,value_years=value_years))
+              overview(meta,products,labels,'../',directory=True,value_years=value_years,settings=settings))
         nearby = neighbouring_reports(products)
         for code, product in products.items():
             (stage/'data/products'/f'{code}.json').write_text(json.dumps(product,ensure_ascii=False,separators=(',',':'))+'\n',encoding='utf-8')
@@ -167,7 +183,7 @@ def build(root=ROOT):
                         f'entries and lists for {len(capture["origins"])} origins. Browse companies and business locations.')
                 write(path, report_title(name, code, year), desc,
                       profile(code,year,product,labels,meta,'../'*path.count('/'),browse.get('exports',{}).get(year,{}),
-                              shares.get(code[:4],{}).get(code,{}).get(year), nearby[code, year]))
+                              shares.get(code[:4],{}).get(code,{}).get(year), nearby[code, year], settings['comparison_size']))
         sitemap = ElementTree.Element('urlset',xmlns='http://www.sitemaps.org/schemas/sitemap/0.9')
         for url in urls:
             ElementTree.SubElement(ElementTree.SubElement(sitemap,'url'),'loc').text=url

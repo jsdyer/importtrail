@@ -58,3 +58,28 @@ export function possibleVariants({earlier,later}){
   }
   return matches;
 }
+
+// Both years share a single count scale. Lengths refer to entries in the
+// selected ISED lists, with the exact matches counted in each year's bar.
+export function listBars({counts,groups}){
+  if(!groups)return [];
+  const max=Math.max(...counts);
+  return ["earlier","later"].map((only,i)=>({
+    total:counts[i],
+    parts:["both",only].map(group=>({
+      group,count:groups[group].length,width:100*groups[group].length/max
+    })).filter(part=>part.count)
+  }));
+}
+
+// Build a fresh link, omitting any report filters, free text or row fragment.
+export function comparisonLink(productURL,years,origin,group){
+  const url=new URL(productURL);
+  url.search="";
+  url.searchParams.set("from",years[0]);
+  url.searchParams.set("to",years[1]);
+  if(origin)url.searchParams.set("origin",origin);
+  if(group)url.searchParams.set("group",group);
+  url.hash="compare";
+  return url.href;
+}

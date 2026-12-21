@@ -8,6 +8,12 @@ import tempfile
 import threading
 from playwright.sync_api import sync_playwright
 
+from catalog_browser import check_catalogue
+from compare_browser import check_comparison
+from customs_browser import check_customs
+from report_browser import check_report
+from shares_browser import check_origins
+
 ROOT = Path(__file__).resolve().parents[1]
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -155,11 +161,13 @@ def main():
                         search.fill(listing[0])
                         page.locator('#matches [data-code="090111"]').wait_for()
                         page.locator('#matches [data-code="090111"]').click()
-                        assert page.locator('#matching-firm').is_visible()
+                        page.locator('#matching-firm').wait_for(state='visible')
+                        assert listing[0] in page.inner_text('#matching-firm')
                         page.go_back()
                         search.wait_for()
                         page.get_by_role('button',name='Clear filters').click()
                         page.get_by_label('Sector').select_option('Electronics')
+                        page.locator('#matches .product').first.wait_for()
                         assert page.locator('#matches .product').count()>0
                         assert not page.locator('#matches [data-code="090111"]').count()
                         page.get_by_role('button',name='Telescopes',exact=True).click()
@@ -271,6 +279,12 @@ def main():
                     check_shares(page,base,js,width,shots)
                     check_security(page,base,js)
                     ctx.close()
+                for check in (check_catalogue, check_comparison, check_customs, check_report, check_origins):
+                    page=browser.new_page(viewport={'width':1280,'height':900})
+                    page.on('pageerror',lambda error:errors.append(str(error)))
+                    check(page,base)
+                    page.close()
+                    print(check.__name__, 'passed')
                 assert not errors, errors
                 browser.close()
         finally:

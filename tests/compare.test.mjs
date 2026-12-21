@@ -50,3 +50,23 @@ test("suggest similar spellings separately only when the full place and a single
   assert.equal(possibleVariants({earlier:[old],later:[renamed,renamed]}).size,0);
   assert.equal(possibleVariants({earlier:[old],later:[["Cafe Inc.","Toronto","Ohio"]]}).size,0);
 });
+
+import {comparisonLink,listBars} from "../web/compare.mjs";
+
+test("bar lengths share a scale and distinguish unmatched rows from missing lists",()=>{
+  const older=sample([x,y]),newer=sample([x,y,x,y]);
+  const bars=listBars(compareLists(older,newer));
+  assert.deepEqual(bars[0],{total:2,parts:[{group:"both",count:2,width:50}]});
+  assert.deepEqual(bars[1],{total:4,parts:[{group:"both",count:2,width:50},{group:"later",count:2,width:50}]});
+  assert.deepEqual(listBars(compareLists(older,sample([]))),[]);
+  const separate=listBars(compareLists(sample([x]),sample([y])));
+  assert.deepEqual(separate.map(row=>row.parts[0].group),["earlier","later"]);
+});
+
+test("share URLs support additional years and preserve only comparison choices",()=>{
+  const original="https://example.org/importtrail/records/hs-012345/?firm=omit-me#entry=omit-me";
+  assert.equal(comparisonLink(original,["2024","2027"],"Trinidad & Tobago","earlier"),
+    "https://example.org/importtrail/records/hs-012345/?from=2024&to=2027&origin=Trinidad+%26+Tobago&group=earlier#compare");
+  assert.equal(comparisonLink(original,["2023","2026"],""),
+    "https://example.org/importtrail/records/hs-012345/?from=2023&to=2026#compare");
+});

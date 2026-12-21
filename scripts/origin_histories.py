@@ -58,8 +58,11 @@ def history(p, profiles, groups, index, receipts):
     def country(key, year):
         return 'United States' if key == 'US' else index['years'][year][key]
 
-    def explore(key, year, start=first):
-        return '../?' + urlencode({'code':code, 'origin':key, 'year':year, 'from':start})
+    def explore(key, year, start=first, peer=None):
+        view = {'code':code, 'origin':key, 'year':year, 'from':start}
+        if peer is not None:
+            view['peer'] = peer
+        return '../?' + urlencode(view)
 
     def share(key, year):
         return amounts[year][key] / totals[year]
@@ -88,17 +91,18 @@ def history(p, profiles, groups, index, receipts):
                         f'<td>{amounts[year][key]:,}</td><td>{pct_label(share(key,year))}</td></tr>')
         rest = sum(amounts[year][k] for k in ranks[year][3:])
         rows.append(f'<tr><th scope="row">All others</th><td>{rest:,}</td><td>{pct_label(rest/totals[year])}</td></tr>')
-        tables.append(f'''<table><caption>{year} · Canadian imports</caption>
+        tables.append(f'''<div class="year-ledger" id="ledger-{year}"><table><caption>{year} · Canadian imports</caption>
 <thead><tr><th scope="col">Origin</th><th scope="col">Value (C$)</th><th scope="col">Share</th></tr></thead>
 <tbody>{''.join(rows)}</tbody>
-<tfoot><tr><th scope="row">Total</th><td>{totals[year]:,}</td><td>100%</td></tr></tfoot></table>''')
+<tfoot><tr><th scope="row">Total</th><td>{totals[year]:,}</td><td>100%</td></tr></tfoot></table>
+<div>{link(explore(top,year),'Compare origins →')}{link(receipts[year]['source'],year+' ZIP ↗')}</div></div>''')
 
-    def compare(key):
+    def compare(key, other):
         a, b = amounts[prior][key], amounts[last][key]
         diff = (share(key,last)-share(key,prior))*100
         points = f'{abs(diff):.1f}' if abs(diff)>=.05 else 'less than 0.1'
         direction = ('up' if diff>0 else 'down') + f' {points} percentage points' if diff else 'unchanged'
-        return f'''<div><h3>{link(explore(key,last,prior),country(key,last))}</h3>
+        return f'''<div><h3>{link(explore(key,last,prior,other),country(key,last))}</h3>
 <p>{share(key,prior):.1%} in {prior} → <strong>{share(key,last):.1%} in {last}</strong>, {direction}.</p>
 <p>Import value {change(a,b)}, from C${a:,} to C${b:,}.</p></div>'''
 
@@ -129,28 +133,31 @@ def history(p, profiles, groups, index, receipts):
             overall = totals[last]/totals[prior]-1
             question += f' That works out to {growth:.1%} growth from {from_place(a)} versus {overall:.1%} overall.'
     period = f'{first}–{last}'
-    archives = ' · '.join(link(receipts[y]['source'], f'{y} ZIP') for y in years)
+    annual_nav = ''.join(link('#ledger-'+year,year) for year in reversed(years))
     title = f'Canadian imports of {product} by country, {period} · HS {code}'
     body = f'''<article class="wrap shares history">
 <div class="quay"><p class="eyebrow">Canada · HS {code} · {period}</p><h1>Canadian imports of {h(product)}</h1></div>
 <section class="manifest"><div>
 <p class="intro">{h(supply)} {h(lead)}</p>
 <p>{h(p['scope'])}</p>
-<a class="explore" href="{h(explore(leader,last))}">Compare every origin and download data →</a></div>
+<a class="explore" href="{h(explore(leader,last))}">Compare origins and get CSV →</a></div>
 <div><h2>Leading origin by year</h2>
 <p>Share of Canadian import value · 0–100%</p>
 <div class="leaders">{''.join(bars)}</div></div></section>
 <section class="shift"><h2>{h(p['question'])}</h2><p>{h(question)}</p>
-<div class="partners">{compare(a)}{compare(b)}</div></section>
+<div class="partners">{compare(a,b)}{compare(b,a)}</div>
+<a class="pair-open" href="{h(explore(a,last,prior,b))}">Chart both origins by share or dollar value →</a></section>
 <section><h2>Top three origins in each year</h2>
 <p>Choose a country to open its yearly figures. We calculate differences before rounding. Displayed shares may add to slightly more or less than 100%.</p>
+<nav class="ledger-years" aria-label="Go to annual figures"><strong>Jump to</strong>{annual_nav}</nav>
 <div class="ledgers">{''.join(tables)}</div></section>
 <section class="evidence"><h2>Check the figures</h2>
 <p><strong>HS {code}</strong> · {h(p['definition'])}</p>
 <p>For {last}, divide C${amounts[last][leader]:,} from {h(from_place(leader))} by C${totals[last]:,} across all origins to get {share(leader,last):.1%}. The total includes any re-imports and unspecified origins.</p>
 <p>These are customs values in each year’s Canadian dollars. Origin identifies where goods were produced or last substantially transformed. Prices and product mix affect dollar shares. The values alone cannot identify importers or establish physical volumes.</p>
 <p>Adapted from Statistics Canada’s <a href="https://www150.statcan.gc.ca/n1/pub/71-607-x/71-607-x2021004-eng.htm">Canadian International Merchandise Trade</a> imports. Filter ODPFN015 to HS6 {code} and sum Value by Country across all twelve months, provinces and US states. Files checked {date_text(index['checked_at'])}.</p>
-<p>{archives}</p><p><a href="../../data/origins/{code[:4]}.json">Saved figures for HS {code[:4]}</a> · <a href="../../data/origin-status.json">Source checks</a> · <a href="{OGL}">Open Government Licence – Canada</a></p>
+<p>Each yearly table links to the ZIP file used for its figures.</p><p><a href="../../data/origins/{code[:4]}.json">Saved figures for HS {code[:4]}</a> · <a href="../../data/origin-status.json">Source checks</a> · <a href="{OGL}">Open Government Licence – Canada</a></p>
+<small data-coolcode-commitments>No account or ads · <a href="https://coolcode.ca/about/#our-commitments">How CoolCode works</a></small>
 </section><nav aria-label="Other import histories"><strong>More import histories</strong>{links(profiles,'../',code)}</nav>
 </article>'''
     return title, headline, body
