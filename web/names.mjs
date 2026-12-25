@@ -26,16 +26,43 @@ export function matchingNames(rows, query, country) {
   return country===undefined ? all : [...best.values()];
 }
 
+// A country label has [code] references. Business entries have {code, origins},
+// including an empty origins list for firms found only in the national list.
+export function unpackNames([names, counts, codes, countries, refs, sizes, origins]) {
+  const index=Object.create(null);
+  let ref=0, origin=0;
+  if (names.length!==counts.length || refs.length!==sizes.length) throw Error('Invalid index');
+  for (let i=0;i<names.length;i++) {
+    const rows=index[names[i]]=[];
+    for (let j=0;j<counts[i];j++) {
+      const code=codes[refs[ref]], size=sizes[ref++];
+      if (!code || !Number.isInteger(size) || size < -1) throw Error('Invalid code');
+      if (size===-1) rows.push([code]);
+      else {
+        const list=[];
+        for (let k=0;k<size;k++) {
+          const country=countries[origins[origin++]];
+          if (country===undefined) throw Error('Invalid origin');
+          list.push(country);
+        }
+        rows.push({code,origins:list});
+      }
+    }
+  }
+  if (ref!==refs.length || origin!==origins.length) throw Error('Invalid reference count');
+  return index;
+}
+
 async function load(year, signal) {
   if (!/^\d{4}$/.test(year)) throw Error('Invalid trade year');
   const url=new URL('./data/names-'+year+'.json',import.meta.url);
   const options={signal,referrerPolicy:'no-referrer'};
   if (typeof DecompressionStream==='function') {
     try {
-      const response=await fetch(url.href+'.gz',options);
+      const response=await fetch(new URL('./data/names-'+year+'.compact.gz',import.meta.url),options);
       if (response.ok) {
         const stream=response.body.pipeThrough(new DecompressionStream('gzip'));
-        return await new Response(stream).json();
+        return unpackNames(await new Response(stream).json());
       }
     } catch (error) {
       if (signal.aborted) throw error;

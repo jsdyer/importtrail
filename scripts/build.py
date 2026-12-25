@@ -52,6 +52,24 @@ def load(root):
     return products, labels, meta
 
 
+def compact_names(names):
+    """Keep reference order for first-hit ranking. A size of -1 denotes an origin label."""
+    labels, counts, codes, countries = [], [], {}, {}
+    references, sizes, origins = [], [], []
+    for name, rows in names.items():
+        labels.append(name)
+        counts.append(len(rows))
+        for row in rows:
+            label = isinstance(row, list)
+            code = row[0] if label else row['code']
+            references.append(codes.setdefault(code, len(codes)))
+            sizes.append(-1 if label else len(row['origins']))
+            if not label:
+                origins.extend(countries.setdefault(s, len(countries)) for s in row['origins'])
+    columns = [labels, counts, list(codes), list(countries), references, sizes, origins]
+    return gzip.compress(embedded(columns).encode(), compresslevel=7, mtime=0)
+
+
 def build(root=ROOT):
     root = Path(root)
     products, labels, meta = load(root)
@@ -103,6 +121,7 @@ def build(root=ROOT):
             payload=(embedded(names)+'\n').encode()
             (stage/'data'/f'names-{year}.json').write_bytes(payload)
             (stage/'data'/f'names-{year}.json.gz').write_bytes(gzip.compress(payload,compresslevel=5,mtime=0))
+            (stage/'data'/f'names-{year}.compact.gz').write_bytes(compact_names(names))
             del cards,names,payload
         status = {'checked_at':meta['checked_at'], 'latest_year':int(latest), 'product_count':len(products),
                   'trade_years':[int(y) for y in sorted(meta['years'])],

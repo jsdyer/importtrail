@@ -34,7 +34,9 @@ test('One compressed request per active year, no term sent, interrupted requests
   t.mock.method(globalThis,'fetch',async (url,options)=>{
     requests.push(String(url));
     assert.equal(options.referrerPolicy,'no-referrer');
-    return new Response(gzipSync(JSON.stringify(names)));
+    const compact=[Object.keys(names),[2,1,2,1,1],['090111','090112'],['Peru','Brazil'],
+      [0,1,1,0,1,0,0],[1,0,1,-1,-1,1,0],[0,1,1]];
+    return new Response(gzipSync(JSON.stringify(compact)));
   });
   const worker=createNameSearch();
   const first=worker.lookup(2026,'secret word','');
@@ -43,7 +45,7 @@ test('One compressed request per active year, no term sent, interrupted requests
   assert.deepEqual(await next,matchingNames(rows,'quebec','Brazil'));
   assert.deepEqual(await worker.lookup('2026','brazil'),matchingNames(rows,'brazil'));
   assert.equal(requests.length,1);
-  assert.match(requests[0],/\/data\/names-2026\.json\.gz$/);
+  assert.match(requests[0],/\/data\/names-2026\.compact\.gz$/);
   const changing=worker.lookup(2027,'brazil','');
   worker.close();
   assert.deepEqual(await changing,[]);
