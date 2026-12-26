@@ -109,7 +109,7 @@ function showMore(){
 
 function surroundings(){
   const active=hasFilters();
-  for(const id of ['featured','directory','highlights','browse'])if($(id))$(id).hidden=active;
+  for(const id of ['featured','directory','highlights','browse','aisle-jump'])if($(id))$(id).hidden=active;
   reset.hidden=!active;
   suggestions.hidden=!!(q.value.trim()||currentCountry());
   for(const button of suggestions.querySelectorAll('[data-needs-list="1"]'))button.hidden=year.selectedOptions[0]?.dataset.lists!=='1';

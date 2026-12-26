@@ -1,0 +1,24 @@
+[
+  {
+    "slug": "strawberries",
+    "title": "Strawberries",
+    "hook": "Fresh vs frozen strawberries",
+    "goods": [["081010", "Fresh"], ["081110", "Frozen"]]
+  },
+  {
+    "slug": "apples",
+    "title": "Apples",
+    "goods": [["080810", "Fresh"], ["081330", "Dried"]]
+  },
+  {
+    "slug": "pineapples",
+    "title": "Pineapples",
+    "goods": [["080430", "Fresh or dried"], ["200820", "Prepared or preserved"]]
+  },
+  {
+    "slug": "tomatoes",
+    "title": "Tomatoes",
+    "subjects": {"210320": "Ketchup and other tomato sauces"},
+    "goods": [["070200", "Fresh or chilled"], ["210320", "Ketchup and other tomato sauces"]]
+  }
+]

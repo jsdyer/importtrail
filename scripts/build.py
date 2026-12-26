@@ -18,6 +18,7 @@ from pages import BASE, OGL, embedded, neighbouring_reports, overview, profile, 
 from search_metadata import add_search_metadata
 import origin_pages
 import origin_histories
+import aisles
 import port
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -149,10 +150,13 @@ def build(root=ROOT):
                 head = ''
             if path.startswith('origin-share/') and path != 'origin-share/':
                 head += '<link rel="stylesheet" href="../histories.css">'
+            if not path:
+                head += ('<link rel="stylesheet" href="./aisles.css">'
+                         '<script type="module" src="./aisles.mjs"></script>')
             if path in ('', 'records/'):
                 head += (f'<link rel="stylesheet" href="{prefix}catalog.css?v=1">'
                          f'<link rel="preload" href="{prefix}harbour.webp" as="image">'
-                         f'<script type="module" src="{prefix}catalog.mjs?v=1"></script>')
+                         f'<script type="module" src="{prefix}catalog.mjs?v=2"></script>')
             elif path.startswith('records/hs-'):
                 head += (f'<link rel="stylesheet" href="{prefix}report.css?v=1">'
                          f'<link rel="stylesheet" href="{prefix}compare.css?v=1">'
@@ -176,6 +180,7 @@ def build(root=ROOT):
 
         write('', 'Find Canadian importers by product, origin or company · Import Trail', tool['description'],
               overview(meta,products,labels,'./',featured=browse['featured'],value_years=value_years,
+                       aisle=aisles.render(read(root/'config/aisles.json'), shares, share_index, totals),
                        origin_example=port.example(shares,share_index,settings),settings=settings))
         histories = origin_histories.read_profiles(root)
         history_links = ('<nav class="presets" id="histories" aria-label="Import histories"><strong>Import histories</strong>'

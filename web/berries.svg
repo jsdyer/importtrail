@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 112">
+  <defs>
+    <g id="berry" stroke="#082c3a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#ff6458" d="M37 20C15 12 3 29 6 49c2 14 19 44 31 44s30-28 32-47C72 22 57 14 37 20Z"/>
+      <path fill="#d52944" stroke="none" d="M58 25c2 24-15 55-32 58 5 6 8 9 11 9 12 0 28-28 31-46 2-12-3-18-10-21Z"/>
+      <path fill="#4eac7b" d="M35 21 29 6q10-5 12 14 5-10 17-10l-7 10q9-2 14 9-12 2-19-2l-6 12-6-12q-6 5-21 2 8-9 15-8L15 9Q26 9 35 21Z"/>
+      <path stroke="#ffedaf" stroke-width="4" d="m18 40 1 3m10-5 1 3m20-3-1 3m10 0-1 3M24 53l1 3m13-7v3m13 1-1 3m-19 8 1 3m11-4-1 3m-5 9v2"/>
+    </g>
+  </defs>
+  <use href="#berry" transform="translate(42 6) rotate(-15 40 45)"/>
+  <use href="#berry" transform="translate(2 6) rotate(18 40 45)"/>
+  <circle cx="100" cy="80" r="25" fill="#b5e5f5" stroke="#072f48" stroke-width="3"/>
+  <g stroke="#0c5580" stroke-linecap="round" stroke-width="3" fill="none">
+    <path id="ice" d="M100 61v38m-5-34 5 5 5-5m-10 30 5-5 5 5"/>
+    <use href="#ice" transform="rotate(60 100 80)"/>
+    <use href="#ice" transform="rotate(-60 100 80)"/>
+  </g>
+</svg>

@@ -1,0 +1,79 @@
+.dock #aisle-jump {
+  color:#fff8ed; font-size:.94rem; font-weight:bold; margin-top:.65rem; align-self:flex-start;
+  background:#0d4059; border:1px solid #95c7cc; padding:.55rem .8rem; border-radius:2rem;
+}
+.dock #aisle-jump:hover {background:#005560}
+#aisle {
+  --berry:#a02237; --frost:#056283;
+  color:var(--ink); background:#fffaf1; border:1px solid #d7c8ab;
+  border-top:5px solid var(--berry); border-radius:1rem; scroll-margin-top:.5rem;
+  padding:clamp(.85rem,2vw,1.65rem); margin-bottom:2.1rem; font-variant-numeric:tabular-nums;
+  line-height:1.35; overflow-wrap:anywhere;
+}
+#aisle :is(h2,p) {margin:0}
+.aisle-head {display:flex; align-items:center; gap:.85rem; margin-bottom:.55rem}
+.aisle-head p {color:var(--berry); font:700 .79rem/1.7 var(--mono); letter-spacing:.07em; text-transform:uppercase}
+.aisle-head img {width:clamp(3.85rem,8vw,5.25rem);height:auto}
+.aisle-menu {display:flex; gap:.5rem; margin:.72rem 0; flex-wrap:wrap}
+#aisle button {
+  margin:0; width:auto; padding:.55rem .9rem; min-height:44px;
+  color:var(--ink); border:1px solid #a8b9be; background:white; font-weight:bold;
+}
+#aisle button[aria-pressed="true"] {color:white; background:var(--navy); border-color:var(--navy)}
+#aisle .aisle-note {font-weight:700; margin:.25rem 0 .58rem; line-height:1.35}
+#aisle .aisle-scale {color:var(--muted); font-size:.92rem; margin:.4rem 0 .65rem}
+.aisle-years {display:grid; grid-template-columns:1.25fr; gap:.4rem; grid-auto-columns:1fr; grid-auto-flow:column}
+#aisle .aisle-years>* {padding:.5rem .4rem; min-width:0; display:grid; grid-template-rows:subgrid; grid-row:span 3; gap:.18rem; align-items:center; font-size:.91rem}
+.aisle-years b {font:700 .94rem var(--mono)}
+.aisle-years span:first-of-type {color:var(--berry)}
+.aisle-years span:last-child {color:var(--frost)}
+.aisle-years>div {font-weight:700}
+.aisle-years [aria-pressed="true"] span:first-of-type {color:#ffbdab}
+.aisle-years [aria-pressed="true"] span:last-child {color:#a4eaff}
+.goods-pair {display:grid; grid-template-columns:1fr 1fr; margin:.75rem 0; gap:.65rem}
+.goods-card {--mark:var(--berry); background:white; display:flex; flex-direction:column; justify-content:end; color:inherit; padding:clamp(.75rem,1.55vw,1.2rem); border:1px solid #d7c8ab; border-top:4px solid var(--mark); text-decoration:none; border-radius:.7rem; min-width:0}
+.goods-card+.goods-card {--mark:var(--frost)}
+.goods-head,.goods-total,.aisle-foot {display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.12rem .5rem}
+.goods-head {color:var(--mark); margin-bottom:auto}
+.goods-head strong {font:800 clamp(1.05rem,1.85vw,1.32rem)/1.2 var(--display)}
+.goods-head span {font:700 .87rem var(--mono); text-decoration:underline}
+.goods-card:hover {border-color:var(--mark)}
+.goods-card .entry {display:grid; align-items:center; grid-template-columns:auto auto 1fr; gap:.35rem .7rem; margin-top:.56rem}
+.goods-card .entry b {color:var(--mark)}
+.goods-card .entry .amount {text-align:right}
+.goods-card .rail {display:block; grid-column:1/-1; grid-row:2; height:.55rem; border-radius:.2rem; background:#e4eaec; overflow:hidden}
+.goods-card .rail i {display:block; height:100%; background:var(--mark)}
+.goods-total {border-top:1px solid #cfdddb; padding-top:.58rem; margin-top:.78rem; font-size:.92rem}
+#aisle .grocery-gap {font-size:1.02rem; color:var(--frost)}
+#aisle details {font-size:.92rem}
+#aisle details p {margin:.6rem 0; max-width:80ch}
+#aisle summary {font-weight:bold; padding:.7rem 0; color:var(--teal)}
+.aisle-foot {border-top:1px dashed #abac90; font-size:.87rem; padding-top:.65rem; row-gap:.5rem}
+@media(max-width:780px){
+  .goods-card .entry {grid-template-columns:1fr auto; gap:.15rem .3rem}
+  .goods-card .entry .amount {grid-column:1/-1; text-align:left; font-size:.95rem}
+  .goods-card .rail {grid-row:3}
+  #aisle .aisle-years>* {font-size:.84rem}
+}
+@media(max-width:585px){
+  .dock #aisle-jump {font-size:.85rem; padding:.52rem .7rem}
+  .aisle-head {gap:.55rem}
+  .aisle-head p {font-size:.66rem; line-height:1.28}
+  #aisle h2 {font-size:1.22rem}
+  #aisle>p,#aisle .aisle-note,#aisle .grocery-gap {font-size:.94rem}
+  .aisle-menu {display:grid; grid-template-columns:1fr 1fr; gap:.32rem}
+  #aisle .aisle-menu button {padding:.45rem .1rem; font-size:.89rem}
+  #aisle .aisle-scale {font-size:.8rem}
+  .aisle-years {grid-template-columns:1fr 1.55fr 1.55fr; gap:.22rem; grid-auto-flow:row}
+  #aisle .aisle-years>* {grid-row:auto; grid-column:1/-1; grid-template-columns:subgrid; grid-template-rows:auto; text-align:left; padding:.4rem .44rem; font-size:.84rem; min-height:43px}
+  .aisle-years b {font-size:.82rem}
+  #aisle .aisle-years>div {min-height:0}
+  .goods-pair {gap:.35rem; grid-template-columns:repeat(2,minmax(0,1fr))}
+  .goods-card {padding:.6rem .42rem}
+  .goods-card .entry {display:flex; align-items:stretch; flex-direction:column; font-size:.83rem}
+  .goods-card .entry b {line-height:1.14}
+  .goods-card .entry .amount {font-size:.8rem}
+  .goods-card .rail {order:2}
+  .goods-head strong {font-size:1rem}
+  .goods-total,.goods-head span {font-size:.76rem}
+}

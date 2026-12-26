@@ -199,7 +199,7 @@ def highlights(products, root, year):
                    'a dollar share.</p><div class="grid">' + ''.join(cards) + '</div>', 'highlights')
 
 
-def overview(meta, products, labels, root, directory=False, featured=None, origin_example="", value_years=None, settings=None):
+def overview(meta, products, labels, root, directory=False, featured=None, origin_example="", value_years=None, settings=None, aisle=""):
     latest = max(meta['years'])
     count = len(products)
     settings = settings or {}
@@ -218,10 +218,11 @@ def overview(meta, products, labels, root, directory=False, featured=None, origi
     intro = 'Canadian importer reports by product' if directory else 'Who imports goods into Canada?'
     subtitle = (f'Browse {count:,} product codes by sector or search a trade year.' if directory
                 else f'Search {count:,} products by importer, city or country of origin.')
+    teaser = ('<a id="aisle-jump" href="#aisle">Explore grocery imports ↓</a>' if aisle else '')
     hero = f'''<div class="wrap port"><section class="dock{" directory-port" if directory else ""}">
 <p class="eyebrow"><span aria-hidden="true"></span>Import Trail</p>
 <h1><span aria-hidden="true"></span>{intro}</h1><p>{subtitle}</p>
-<div class="dates" data-coolcode-data-date>{ranges}</div></section></div>'''
+<div class="dates" data-coolcode-data-date>{ranges}</div>{teaser}</section></div>'''
     search = f'<section id="products" aria-label="Search the catalogue"><div class="wrap">{form}{results}</div></section>'
     if directory:
         return (hero + search + section('Browse all sectors',
@@ -239,7 +240,7 @@ def overview(meta, products, labels, root, directory=False, featured=None, origi
 <p>Source checks · ISED {date_text(meta["checked_at"])} · Statistics Canada {escape(settings.get("value_check",""))}</p></div>'''
     findings = highlights(products, root, latest)
     jump = link('#highlights', 'Importer highlights ↓') if findings else ''
-    browse = f'<div class="wrap" id="browse">{origin_example}<nav aria-label="Explore importer records">'
+    browse = f'<div class="wrap" id="browse">{aisle}{origin_example}<nav aria-label="Explore importer records">'
     browse += link(root+"records/",f"Browse {count:,} products by sector →") + jump
     if len(products.get("090111",{}).get("years",{})) >= 2:
         browse += link(root+"records/hs-090111/#compare","Which coffee importers appear in both years? →")

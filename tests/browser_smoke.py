@@ -21,6 +21,43 @@ class Quiet(SimpleHTTPRequestHandler):
         pass
 
 
+def check_aisle(page, base, js):
+    page.click('#aisle-jump')
+    aisle = page.locator('#aisle')
+    assert aisle.is_visible()
+    assert 'HS 081010' in aisle.inner_text() and 'HS 081110' in aisle.inner_text()
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    if not js:
+        assert not aisle.locator('.aisle-menu').is_visible()
+        aisle.locator('summary:visible').click()
+        assert 'Value/Valeur' in aisle.inner_text()
+        return
+    aisle.locator('[data-pick="2022"]:visible').click()
+    assert 'Chile led Peru by $163,241' in aisle.inner_text()
+    aisle.locator('summary:visible').click()
+    assert 'ODPFN015_202212N.csv' in aisle.inner_text()
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    aisle.locator('[data-aisle="apples"]').click()
+    assert aisle.locator('[data-receipt="2022"]:visible').count()==1
+    aisle.locator('[data-pick="2025"]:visible').click()
+    expected = base + '?aisle=apples&pick=2025#aisle'
+    assert page.url == expected == page.get_attribute('#aisle-link','href')
+    page.reload()
+    assert 'Chile led the United States by $77,740' in aisle.inner_text()
+    aisle.locator('.goods-card:visible').last.click()
+    page.wait_for_selector('#answer')
+    assert page.input_value('#product') == '081330'
+    assert page.input_value('#origin') == 'CL'
+    assert page.input_value('#peer') == 'US'
+    assert page.input_value('#to') == '2025'
+    page.goto(base)
+    page.fill('#catalog-filter input[name=q]', 'frozen strawberry')
+    page.wait_for_selector('#matches a[data-code="081110"]')
+    assert page.is_hidden('#aisle-jump') and aisle.is_hidden()
+    page.click('#reset-search')
+    assert page.is_visible('#aisle-jump') and aisle.is_visible()
+
+
 def check_security(page,base,js=True):
     page.goto(base)
     page.get_by_role('link',name='Customs security calculator').click()
@@ -129,6 +166,8 @@ def main():
                     page.goto(base)
                     assert page.get_by_role('heading',level=1).inner_text()=='Who imports goods into Canada?'
                     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                    check_aisle(page,base,js)
+                    page.goto(base)
                     if page.locator('#highlights a').count():
                         page.locator('#highlights a').first.click()
                         # Wait for the new document to resolve the fragment before counting it.
